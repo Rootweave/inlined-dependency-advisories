@@ -54,7 +54,6 @@ export function recordsFromIndex (rows, advisories, now, presence = new Map(), f
         return copies.every((i) => i.version && !(advisories.get(`${i.name}@${i.version}`) ?? []).includes(e.advisory))
       }
       const lines = [...new Set(affectedVersions.map(lineOf))].sort((a, b) => cmp(`${a}.0`, `${b}.0`))
-      const newestLine = lineOf(releases[releases.length - 1].version)
       // One SEMVER range per line (the OSV schema does not allow "fixed" and "last_affected" in one range).
       const ranges = []
       const perLine = {}
@@ -66,9 +65,10 @@ export function recordsFromIndex (rows, advisories, now, presence = new Map(), f
         const fixedL = releases.find((r) => lineOf(r.version) === L && cmp(r.version, lastL) > 0 && isFixed(r))
         const events = [{ introduced }]
         if (fixedL) events.push({ fixed: fixedL.version })
-        // A line without a fixed release that is not the newest: affected up to its last examined affected release
-        // (the newer lines are judged by their own releases).
-        else if (L !== newestLine) events.push({ last_affected: lastL })
+        // A line without a fixed release: affected up to its last examined affected release, also the newest line - no
+        // claim for releases nobody examined (later patches, pre-releases such as canaries, later lines); the daily
+        // build adds new releases as they are indexed.
+        else events.push({ last_affected: lastL })
         ranges.push({ type: 'SEMVER', events })
         perLine[L] = { introduced, ...(fixedL ? { fixed: fixedL.version } : {}), ...(first !== undefined ? { first_affected: first } : {}) }
       }

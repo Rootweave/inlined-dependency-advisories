@@ -55,7 +55,7 @@ async function main (argv: string[]): Promise<number> {
     const dir = i >= 0 ? rest[i + 1] : undefined
     if (dir === undefined) { console.error(USAGE); return 2 }
     const r = await exportForOsvScanner(dir)
-    console.log(`${r.file}: ${r.added} records added to ${r.existing ? 'the existing' : "OSV's downloaded"} database (${r.entries} entries; ${r.alreadyThere} already there)`)
+    console.log(`${r.file}: ${r.added} records written to ${r.existing ? 'the existing' : "OSV's downloaded"} database (${r.entries} entries before; ${r.replaced} of this package's earlier records replaced)`)
     return 0
   }
   console.error(USAGE)

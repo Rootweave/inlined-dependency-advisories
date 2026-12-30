@@ -21,7 +21,7 @@ test('records: affected releases, first fixed release, candidates ignored, OSV s
   assert.deepEqual(host.affected[0].ranges, [{ type: 'SEMVER', events: [{ introduced: '1.0.0' }, { fixed: '1.0.2' }] }])
   assert.deepEqual(host.affected[0].database_specific.examined, ['1.0.0', '1.0.1', '1.0.2'])
   const other = recs.find((r) => r.affected[0].package.name === 'other')
-  assert.deepEqual(other.affected[0].ranges, [{ type: 'SEMVER', events: [{ introduced: '2.0.0' }] }])
+  assert.deepEqual(other.affected[0].ranges, [{ type: 'SEMVER', events: [{ introduced: '2.0.0' }, { last_affected: '2.0.0' }] }])
   // Stable ids: the same input gives the same ids.
   assert.deepEqual(recordsFromIndex(rows, advisories, 'x').map((r) => r.id).sort(), recs.map((r) => r.id).sort())
 })
@@ -61,11 +61,11 @@ test('records: backport lines are judged separately (minor lines: 7.0.0 and 7.3.
   ]
   const adv = new Map([['sq@1.8.0', ['GHSA-sq']], ['sq@1.12.0', []]])
   const [rec] = recordsFromIndex(r3, adv, 'x')
-  assert.deepEqual(rec.affected[0].ranges.map((r) => r.events), [[{ introduced: '7.0.0' }, { last_affected: '7.0.0' }], [{ introduced: '8.0.0' }]])
+  assert.deepEqual(rec.affected[0].ranges.map((r) => r.events), [[{ introduced: '7.0.0' }, { last_affected: '7.0.0' }], [{ introduced: '8.0.0' }, { last_affected: '8.0.0' }]])
   // A non-newest line without a fix ends at its last affected release.
   // Within a minor line, a later patch release with a fixed copy is the fix.
   const r4 = [r3[0], { name: 'v', version: '7.0.1', inlined: [{ name: 'sq', version: '1.12.0', how: ['versioned-path'] }] }, r3[2]]
-  assert.deepEqual(recordsFromIndex(r4, adv, 'x')[0].affected[0].ranges.map((r) => r.events), [[{ introduced: '7.0.0' }, { fixed: '7.0.1' }], [{ introduced: '8.0.0' }]])
+  assert.deepEqual(recordsFromIndex(r4, adv, 'x')[0].affected[0].ranges.map((r) => r.events), [[{ introduced: '7.0.0' }, { fixed: '7.0.1' }], [{ introduced: '8.0.0' }, { last_affected: '8.0.0' }]])
 })
 
 test('records: copies only in standalone builds are marked', () => {

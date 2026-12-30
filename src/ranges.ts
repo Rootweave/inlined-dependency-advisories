@@ -33,26 +33,29 @@ export function compareVersions (a: string, b: string): number {
   return 0
 }
 
-/** True if `name@version` (npm) is affected by `record`. */
+/**
+ * True if `name@version` (npm) is affected by `record`: listed in `versions`, or inside a SEMVER (or, for npm, the
+ * equivalent ECOSYSTEM) range, evaluated as the OSV schema describes it - events sorted by version ("0" first), then
+ * scanned: at or above `introduced` affected, at or above `fixed` not, above `last_affected` not.
+ */
 export function affects (record: OsvRecord, name: string, version: string): boolean {
+  const key = (v: string): string => (v === '0' ? '0.0.0-0' : v)
   for (const a of record.affected) {
     if (a.package.ecosystem !== 'npm' || a.package.name !== name) continue
     if (a.versions?.includes(version) === true) return true
     for (const r of a.ranges ?? []) {
-      if (r.type !== 'SEMVER') continue
-      let introduced: string | null = null
-      for (const e of r.events) {
-        if (e.introduced !== undefined) introduced = e.introduced
-        else if (introduced !== null && e.fixed !== undefined) {
-          if (compareVersions(version, introduced) >= 0 && compareVersions(version, e.fixed) < 0) return true
-          introduced = null
-        } else if (introduced !== null && e.last_affected !== undefined) {
-          if (compareVersions(version, introduced) >= 0 && compareVersions(version, e.last_affected) <= 0) return true
-          introduced = null
-        }
+      if (r.type !== 'SEMVER' && r.type !== 'ECOSYSTEM') continue
+      const events = r.events
+        .map((e) => ({ e, v: key(e.introduced ?? e.fixed ?? e.last_affected ?? '') }))
+        .filter((x) => x.v !== '')
+        .sort((x, y) => compareVersions(x.v, y.v))
+      let affected = false
+      for (const { e, v } of events) {
+        if (e.introduced !== undefined && compareVersions(version, v) >= 0) affected = true
+        else if (e.fixed !== undefined && compareVersions(version, v) >= 0) affected = false
+        else if (e.last_affected !== undefined && compareVersions(version, v) > 0) affected = false
       }
-      // An open range: affected from `introduced` on.
-      if (introduced !== null && compareVersions(version, introduced === '0' ? '0.0.0' : introduced) >= 0) return true
+      if (affected) return true
     }
   }
   return false

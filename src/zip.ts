@@ -49,12 +49,28 @@ function findEnd (zip: Buffer): End {
 /** An empty zip archive (only the end of central directory record). */
 export const EMPTY_ZIP: Uint8Array = Buffer.from([0x50, 0x4b, 0x05, 0x06, ...new Array(18).fill(0)])
 
-/** The archive with the entries appended (names are UTF-8; data is stored uncompressed). */
-export function appendToZip (input: Uint8Array, add: Array<{ name: string, data: Uint8Array }>): Uint8Array {
+/**
+ * The archive with the entries appended (names are UTF-8; data is stored uncompressed). Existing entries whose name
+ * `exclude` matches are dropped from the central directory (their bytes stay, unreferenced).
+ */
+export function appendToZip (input: Uint8Array, add: Array<{ name: string, data: Uint8Array }>, exclude?: (name: string) => boolean): Uint8Array {
   const zip = Buffer.from(input.buffer, input.byteOffset, input.byteLength)
-  const { entries, cdSize, cdOffset } = findEnd(zip)
+  const { entries: entriesBefore, cdSize, cdOffset } = findEnd(zip)
   const local: Buffer[] = [zip.subarray(0, cdOffset)]
-  const central: Buffer[] = [zip.subarray(cdOffset, cdOffset + cdSize)]
+  const central: Buffer[] = []
+  let entries = entriesBefore
+  if (exclude === undefined) central.push(zip.subarray(cdOffset, cdOffset + cdSize))
+  else {
+    entries = 0
+    let p = cdOffset
+    for (let k = 0; k < entriesBefore; k++) {
+      if (zip.readUInt32LE(p) !== 0x02014b50) throw new Error('bad central directory')
+      const len = 46 + zip.readUInt16LE(p + 28) + zip.readUInt16LE(p + 30) + zip.readUInt16LE(p + 32)
+      const name = zip.subarray(p + 46, p + 46 + zip.readUInt16LE(p + 28)).toString('utf8')
+      if (!exclude(name)) { central.push(zip.subarray(p, p + len)); entries++ }
+      p += len
+    }
+  }
   let offset = cdOffset
   // 1980-01-01 00:00 (DOS time): reproducible archives.
   const time = 0

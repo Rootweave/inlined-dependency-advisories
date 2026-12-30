@@ -37,14 +37,28 @@ test('export: appends to an existing all.zip, not twice; zip stays readable', as
   mkdirSync(join(dir, 'osv-scalibr', 'npm'), { recursive: true })
   const base = appendToZip(EMPTY_ZIP, [{ name: 'GHSA-aaaa.json', data: Buffer.from('{"id":"GHSA-aaaa"}') }])
   writeFileSync(join(dir, 'osv-scalibr', 'npm', 'all.zip'), base)
-  const r1 = await exportForOsvScanner(dir, { records: all })
-  assert.deepEqual([r1.existing, r1.added, r1.alreadyThere], [true, 2, 0])
-  const r2 = await exportForOsvScanner(dir, { records: all })
-  assert.deepEqual([r2.added, r2.alreadyThere], [0, 2])
-  const names = [...readZip(new Uint8Array(readFileSync(join(dir, 'osv-scalibr', 'npm', 'all.zip'))))].map((e) => e.name).sort()
-  assert.deepEqual(names, ['GHSA-aaaa.json', 'x_IDA-1.json', 'x_IDA-2.json'])
+  const ids = [rec('x_IDA-000000000001', 'vite', [], ['8.0.0']), rec('x_IDA-000000000002', 'next', [], ['16.5.3'])]
+  const r1 = await exportForOsvScanner(dir, { records: ids })
+  assert.deepEqual([r1.existing, r1.added, r1.replaced], [true, 2, 0])
+  // Again with one record changed and one withdrawn: replaced, not duplicated or kept.
+  const changed = [{ ...ids[0], summary: 'changed' }]
+  const r2 = await exportForOsvScanner(dir, { records: changed })
+  assert.deepEqual([r2.added, r2.replaced], [1, 2])
+  const entries = [...readZip(new Uint8Array(readFileSync(join(dir, 'osv-scalibr', 'npm', 'all.zip'))))]
+  assert.deepEqual(entries.map((e) => e.name).sort(), ['GHSA-aaaa.json', 'x_IDA-000000000001.json'])
+  assert.equal(JSON.parse(Buffer.from(entries.find((e) => e.name.startsWith('x_IDA')).data).toString()).summary, 'changed')
   // No existing archive: the download is used.
   const dir2 = mkdtempSync(join(tmpdir(), 'ida-adv-'))
-  const r3 = await exportForOsvScanner(dir2, { records: all, download: async () => base })
+  const r3 = await exportForOsvScanner(dir2, { records: ids, download: async () => base })
   assert.deepEqual([r3.existing, r3.added], [false, 2])
+})
+
+test('affects: OSV evaluation order - consecutive introduced events, unsorted events, ECOSYSTEM, introduced 0', () => {
+  const r = (events, type = 'SEMVER') => ({ id: 'x', affected: [{ package: { ecosystem: 'npm', name: 'p' }, ranges: [{ type, events }] }] })
+  assert.equal(affects(r([{ introduced: '1.0.0' }, { introduced: '2.0.0' }, { fixed: '2.1.0' }]), 'p', '1.5.0'), true)
+  assert.equal(affects(r([{ fixed: '2.1.0' }, { introduced: '1.0.0' }]), 'p', '1.5.0'), true)
+  assert.equal(affects(r([{ fixed: '2.1.0' }, { introduced: '1.0.0' }]), 'p', '2.1.0'), false)
+  assert.equal(affects(r([{ introduced: '0' }, { last_affected: '1.2.3' }], 'ECOSYSTEM'), 'p', '0.0.1'), true)
+  assert.equal(affects(r([{ introduced: '0' }, { last_affected: '1.2.3' }], 'ECOSYSTEM'), 'p', '1.2.4'), false)
+  assert.equal(affects(r([{ introduced: '1.0.0' }], 'GIT'), 'p', '1.0.0'), false)
 })
