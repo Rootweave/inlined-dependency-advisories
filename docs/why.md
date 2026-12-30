@@ -90,3 +90,8 @@ last_affected for an older line without a fix, or open for the newest line), the
 each line, and a fixed backport (vite 7.3.8) no longer clears a line it does not belong to. Result: 138 records (26
 partial), all lines searched, 39 records with a search that stopped at a release that could not be told (storybook
 packages), all valid against the OSV schema.
+Release order within major lines (registry time field, 2026-12-30): vite has 14 adjacent pairs published out of
+version order within a major line (8.1.7 after 8.2.0, 8.2.6 after 8.3.0), next 7, the storybook packages 3 each;
+playwright, prettier and rollup-plugin-typescript2 none. So lines must be major.minor (where a package backports to
+older minors): next step - lineOf by minor when the package has out-of-order releases (or always), records and
+first-affected per such line, no claims for unexamined lines.
