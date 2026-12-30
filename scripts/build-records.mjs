@@ -1,4 +1,4 @@
-// OSV-format records from the index: per (bundling package P, inlined package X, advisory A of X), the releases of P
+// OSV-format records from the index (ids "x_IDA-...": the OSV schema reserves unregistered prefixes to "x_"): per (bundling package P, inlined package X, advisory A of X), the releases of P
 // whose inlined copy of X is affected by A, and the first later release whose copy is not (or that no longer inlines X
 // while still naming what it inlines). Only exact versions count (stated in the files, single in the lockfile, or
 // chosen by module comparison); candidate sets are left out. Only the releases in the index were examined: the record
@@ -55,7 +55,7 @@ for (const [pkg, releases] of byPkg) {
       if (copies.length === 0) return r.inlined.length > 0
       return copies.every((i) => i.version && !(advisories.get(`${i.name}@${i.version}`) ?? []).includes(e.advisory))
     })
-    const id = `IDA-${createHash('sha256').update(`${pkg}\u0000${e.inlined}\u0000${e.advisory}`).digest('hex').slice(0, 12)}`
+    const id = `x_IDA-${createHash('sha256').update(`${pkg}\u0000${e.inlined}\u0000${e.advisory}`).digest('hex').slice(0, 12)}`
     const inlinedVersions = [...new Set([...e.releases.values()].flatMap((s) => [...s]))].sort(cmp)
     const record = {
       schema_version: '1.6.0',
