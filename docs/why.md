@@ -98,3 +98,12 @@ first-affected per such line, no claims for unexamined lines.
 Done the same day: lines are major.minor; first-affected rerun per minor line: 615 line lower bounds, all bounded
 (searches stay within a minor line, where releases can be told); 138 records (26 partial), all valid. Records make no
 claim for minor lines that have no examined release.
+
+## Full index and the second record check (2026-12-30 s2)
+
+data/index.jsonl: the last 30 releases of the 33 bundling packages from the top-500 run (978 releases); first
+affected releases per minor line (666 bounds, all bounded); 140 records, 24 partial, all valid against the OSV schema.
+A lockfile with next 16.5.3, vite 8.4.6, storybook 11.1.2 and prettier 3.10.3: `npm install` reports 0
+vulnerabilities, `check` reports all four. Sample check (20 of 61 distinct release/copy pairs, by id): 15 confirmed by
+fingerprints (share 0.47-1.00); the 5 not confirmed (share 0.016-0.184) are exactly records marked partial. So the
+non-partial records of the sample are all confirmed by the independent method.
