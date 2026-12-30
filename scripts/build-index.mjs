@@ -25,8 +25,11 @@ for (const name of readFileSync(listFile, 'utf8').split('\n').filter(Boolean)) {
   const releases = older && mine.length > 0
     ? all.filter((v) => compareVersions(v, mine[0]) < 0).slice(-Number(n))
     : all.slice(-Number(n))
-  for (const version of releases) {
-    if (done.has(`${name}@${version}`)) continue
+  // Four releases at a time (tarball downloads dominate).
+  const todo = releases.filter((v) => !done.has(`${name}@${v}`))
+  let next = 0
+  await Promise.all(Array.from({ length: Math.min(4, todo.length) }, async () => { while (next < todo.length) await one(todo[next++]) }))
+  async function one (version) {
     const rec = { name, version }
     try {
       const meta = doc.versions[version]
