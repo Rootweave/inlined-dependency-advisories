@@ -112,3 +112,12 @@ records), then `OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=DIR osv-scanner scan source
 package-lock.json` on the lockfile above: it reports next 16.5.3 (22 records), prettier 3.10.3 (5), storybook 11.1.2
 (31), vite 8.4.6 (1) - the same counts as this package's own `advisories` command, so osv-scanner reads the per-line
 ranges and the x_ ids as intended.
+
+## Lockfiles of large projects (2026-12-30, `check` with the 140 records)
+
+Default-branch lockfiles of 7 large open-source projects: 6 pin at least one package with records - cal.com (next
+16.4.3, prettier 3.6.2, webpack-bundle-analyzer 4.10.1), supabase (next 16.5.1, playwright 1.65.1, prettier, vite
+8.4.3, webpack-bundle-analyzer), n8n (storybook 10.6.10, playwright 1.66.0, prettier, sinon 15.2.0, vite 8.3.7), twenty
+(storybook 11.0.5, next 16.5.3, playwright, prettier, vite 8.1.7), medusa (storybook 10.6.11, prettier, vite 8.4.6),
+directus (prettier, vite 8.1.7, 8.4.4); mattermost's webapp none. Many are development tools (they run in CI and on
+developer machines); next and vite also serve requests in development and, for next, production.
