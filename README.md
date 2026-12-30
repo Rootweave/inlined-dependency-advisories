@@ -34,7 +34,8 @@ From a checkout: `npm ci && npm run build`, then `node dist/cli.js`. Node.js
 22 or later; no runtime dependencies.
 
 `check` reads package-lock.json, npm-shrinkwrap.json, pnpm-lock.yaml, yarn.lock
-and bun.lock (all pinned packages, development ones included); exit status 1
+and bun.lock (all pinned packages, development ones included; `--production`
+leaves out those a package-lock.json marks as development-only); exit status 1
 if a pinned package has records, 2 on errors. `export` appends the records to
 `DIR/osv-scalibr/npm/all.zip` if it exists (osv-scanner's own download, or
 cve-package-advisories' export), else to OSV's npm database downloaded; then

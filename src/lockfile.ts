@@ -84,3 +84,24 @@ export function lockedPaths (file: string, text: string): Map<string, string> | 
   }
   return out
 }
+
+/**
+ * package-lock.json / npm-shrinkwrap.json (v2/v3): name -> versions of the packages that are not development-only
+ * (`dev: true`; `devOptional` ones are kept, a production install may have them). Null for other lockfiles.
+ */
+export function productionVersions (file: string, text: string): Map<string, Set<string>> | null {
+  const base = file.slice(file.lastIndexOf('/') + 1)
+  if (base !== 'package-lock.json' && base !== 'npm-shrinkwrap.json') return null
+  let lock: { packages?: Record<string, { name?: unknown, version?: unknown, link?: unknown, dev?: unknown }> }
+  try { lock = JSON.parse(text) } catch { return null }
+  if (typeof lock?.packages !== 'object' || lock.packages === null) return null
+  const out = new Map<string, Set<string>>()
+  for (const [k, v] of Object.entries(lock.packages)) {
+    if (!k.includes('node_modules/') || typeof v !== 'object' || v === null || v.link === true || v.dev === true || typeof v.version !== 'string' || !VERSION.test(v.version)) continue
+    const name = typeof v.name === 'string' ? v.name : k.slice(k.lastIndexOf('node_modules/') + 'node_modules/'.length)
+    const set = out.get(name) ?? new Set<string>()
+    set.add(v.version)
+    out.set(name, set)
+  }
+  return out
+}

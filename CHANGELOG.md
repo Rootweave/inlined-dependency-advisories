@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `check --production`: leaves out packages a package-lock.json marks as development-only.
+
 ## 0.1.0 (2026-12-30)
 
 First release. Data of 2026-12-30T16:33:37Z: 638 records (54 marking partial copies) for

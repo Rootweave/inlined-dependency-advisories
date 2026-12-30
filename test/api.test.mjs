@@ -68,3 +68,10 @@ test('checkLockfile: an object without packages or dependencies is not a lockfil
   assert.equal(checkLockfile('package-lock.json', '[1]', all), null)
   assert.deepEqual(checkLockfile('yarn.lock', '# yarn lockfile v1\n\n', all), [])
 })
+
+test('checkLockfile --production: development-only packages left out (npm lockfiles); other lockfiles -> null', () => {
+  const lock = JSON.stringify({ lockfileVersion: 3, packages: { '': {}, 'node_modules/vite': { version: '8.0.1', dev: true }, 'node_modules/next': { version: '16.5.3' } } })
+  assert.deepEqual(checkLockfile('package-lock.json', lock, all, { production: true }).map((f) => f.name), ['next'])
+  assert.deepEqual(checkLockfile('package-lock.json', lock, all).map((f) => f.name), ['next', 'vite'])
+  assert.equal(checkLockfile('yarn.lock', '# yarn lockfile v1\n', all, { production: true }), null)
+})

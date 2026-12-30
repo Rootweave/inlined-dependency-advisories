@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import { advisoriesFor, checkLockfile, exportForOsvScanner, info } from './index.js'
 
-const USAGE = `usage: inlined-dependency-advisories check LOCKFILE... [--json]
+const USAGE = `usage: inlined-dependency-advisories check LOCKFILE... [--json] [--production]
        inlined-dependency-advisories advisories NAME@VERSION [--json]
        inlined-dependency-advisories export --osv-scanner DIR
        inlined-dependency-advisories info
@@ -16,7 +16,8 @@ export: adds the records to osv-scanner's offline npm database in DIR (to an exi
 
 async function main (argv: string[]): Promise<number> {
   const json = argv.includes('--json')
-  const args = argv.filter((a) => a !== '--json')
+  const production = argv.includes('--production')
+  const args = argv.filter((a) => a !== '--json' && a !== '--production')
   const [cmd, ...rest] = args
   if (cmd === undefined || cmd === '-h' || cmd === '--help') { console.log(USAGE); return cmd === undefined ? 2 : 0 }
   if (cmd === 'info') { console.log(JSON.stringify(info(), null, 1)); return 0 }
@@ -36,8 +37,8 @@ async function main (argv: string[]): Promise<number> {
     for (const file of rest) {
       let text: string
       try { text = readFileSync(file, 'utf8') } catch { console.error(`${file}: not readable`); status = 2; continue }
-      const findings = checkLockfile(basename(file), text)
-      if (findings === null) { console.error(`${file}: not a package-lock.json, npm-shrinkwrap.json, pnpm-lock.yaml, yarn.lock or bun.lock`); status = 2; continue }
+      const findings = checkLockfile(basename(file), text, undefined, { production })
+      if (findings === null) { console.error(production ? `${file}: --production needs a package-lock.json or npm-shrinkwrap.json (v2/v3), which marks development packages` : `${file}: not a package-lock.json, npm-shrinkwrap.json, pnpm-lock.yaml, yarn.lock or bun.lock`); status = 2; continue }
       all.push({ file, findings })
       if (findings.length > 0 && status === 0) status = 1
       if (!json) {
