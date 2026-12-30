@@ -1,7 +1,8 @@
 // Index: for each bundling package, the inlined packages (with versions) of each of its last N releases, from the npm
 // tarballs, with inlined-dependency-audit's detection (exact sources, upstream lockfile at gitHead, module
 // comparison; not fingerprints). Output: one JSON line per release.
-// Usage: node scripts/build-index.mjs PACKAGES.txt N OUT.jsonl
+// Usage: node scripts/build-index.mjs PACKAGES.txt N OUT.jsonl [--older]
+// --older: the N releases before the earliest release already in OUT.jsonl (to find where a copy first appears).
 // (Temporary: imports inlined-dependency-audit from a sibling checkout until its npm release is approved.)
 import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -10,14 +11,20 @@ import { cachedFetcher } from '../../inlined-dependency-audit/dist/cache.js'
 import { untar } from '../../inlined-dependency-audit/dist/fingerprint.js'
 import { cachedBytes, chooseVersion, compareVersions, detectInlined, upstreamLock } from '../../inlined-dependency-audit/dist/index.js'
 
-const [listFile, n, out] = process.argv.slice(2)
-const done = new Set(existsSync(out) ? readFileSync(out, 'utf8').split('\n').filter(Boolean).map((l) => { const r = JSON.parse(l); return `${r.name}@${r.version}` }) : [])
+const [listFile, n, out, flag] = process.argv.slice(2)
+const older = flag === '--older'
+const indexed = existsSync(out) ? readFileSync(out, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
+const done = new Set(indexed.map((r) => `${r.name}@${r.version}`))
 const cache = join(homedir(), '.cache', 'inlined-dependency-audit')
 const fetcher = cachedFetcher(globalThis.fetch, cache)
 const bytes = cachedBytes(join(cache, 'tarballs'))
 for (const name of readFileSync(listFile, 'utf8').split('\n').filter(Boolean)) {
   const doc = await (await fetch(`https://registry.npmjs.org/${name.replace('/', '%2F')}`, { headers: { accept: 'application/vnd.npm.install-v1+json' } })).json()
-  const releases = Object.keys(doc.versions ?? {}).filter((v) => !v.includes('-')).sort(compareVersions).slice(-Number(n))
+  const all = Object.keys(doc.versions ?? {}).filter((v) => !v.includes('-')).sort(compareVersions)
+  const mine = indexed.filter((r) => r.name === name).map((r) => r.version).sort(compareVersions)
+  const releases = older && mine.length > 0
+    ? all.filter((v) => compareVersions(v, mine[0]) < 0).slice(-Number(n))
+    : all.slice(-Number(n))
   for (const version of releases) {
     if (done.has(`${name}@${version}`)) continue
     const rec = { name, version }
