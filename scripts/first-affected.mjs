@@ -32,7 +32,9 @@ const advisoriesOf = async (name, version) => {
 }
 const releasesOf = async (pkg) => Object.keys((await docOf(pkg)).versions ?? {}).filter((v) => !v.includes('-')).sort(compareVersions)
 
-// Resumable: results so far are read from OUT.json and written after each record.
+// Resumable: results so far are read from OUT.json and written after each record; keys no record uses any more are
+// dropped at the end.
+const visited = new Set()
 let result = {}
 try { result = JSON.parse(readFileSync(out, 'utf8')) } catch {}
 for (const f of readdirSync(dir).sort()) {
@@ -49,6 +51,7 @@ for (const f of readdirSync(dir).sort()) {
   const affectedL = a.versions.filter((v) => lineOf(v) === L)
   if (examinedL.length === 0 || affectedL[0] !== examinedL[0]) continue
   const key = `${pkg}\u0000${inlined}\u0000${advisory}\u0000${L}`
+  visited.add(key)
   // Results are reused only while the line's first examined release (the anchor) is the same.
   if (result[key] !== undefined && result[key].anchor === examinedL[0]) continue
   const before = all.filter((v) => lineOf(v) === L && compareVersions(v, examinedL[0]) < 0)
@@ -96,5 +99,6 @@ for (const f of readdirSync(dir).sort()) {
   console.log(`${pkg} > ${inlined} ${advisory} (${L}.x): introduced ${introduced}${stopped ? ' (search stopped: a release could not be told)' : ''} [${checked.length} probes]`)
   }
 }
+for (const k of Object.keys(result)) if (!visited.has(k)) delete result[k]
 writeFileSync(out, JSON.stringify(result, null, 1) + '\n')
 console.log(`${Object.keys(result).length} lower bounds`)

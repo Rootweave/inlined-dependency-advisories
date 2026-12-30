@@ -7,7 +7,8 @@
 - Planned, not shipped yet: the index (`data/index.jsonl` in the repository: per bundling package and release, the
   inlined packages and versions or candidates, and how they were recognized), for inlined-dependency-audit's
   lockfile-only scans.
-- `data/info.json`: build date, OSV query date, packages and releases covered, tool versions.
+- `data/info.json`: build time (OSV is queried then), the index file, packages, releases, records, partial and
+  standalone-only counts.
 - A small API and CLI with no runtime dependencies:
   - `advisoriesFor(name, version)`: the records that affect a release of a bundling package (SEMVER ranges per line,
     plus the explicit `versions`).
