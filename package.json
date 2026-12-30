@@ -5,11 +5,40 @@
   "description": "Advisories for npm packages that inline vulnerable copies of other npm packages (not released yet)",
   "license": "MIT",
   "author": "Rootweave",
-  "repository": { "type": "git", "url": "git+https://github.com/Rootweave/inlined-dependency-advisories.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rootweave/inlined-dependency-advisories.git"
+  },
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "build": "node -e \"\"",
-    "test": "node --test test/*.test.mjs"
-  }
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test test/*.test.mjs"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "inlined-dependency-advisories": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "data/records.json",
+    "data/info.json",
+    "CHANGELOG.md"
+  ],
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "^7.1.2"
+  },
+  "keywords": [
+    "npm",
+    "advisories",
+    "osv",
+    "bundled",
+    "inlined",
+    "vulnerability",
+    "security"
+  ]
 }

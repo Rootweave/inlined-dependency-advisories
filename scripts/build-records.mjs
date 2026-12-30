@@ -49,6 +49,21 @@ let firstAffected = {}
 try { firstAffected = JSON.parse(readFileSync(firstFile, 'utf8')) } catch {}
 const records = recordsFromIndex(rows, advisories, new Date().toISOString().replace(/\.\d+Z$/, 'Z'), presence, firstAffected)
 for (const r of records) writeFileSync(join(outDir, `${r.id}.json`), JSON.stringify(r, null, 1) + '\n')
+// --package-data: also the files the npm package ships (data/records.json, data/info.json).
+if (process.argv.includes('--package-data')) {
+  const sorted = [...records].sort((a, b) => (a.id < b.id ? -1 : 1))
+  writeFileSync(new URL('../data/records.json', import.meta.url), JSON.stringify(sorted) + '\n')
+  const pkgs = [...new Set(rows.map((r) => r.name))].sort()
+  writeFileSync(new URL('../data/info.json', import.meta.url), JSON.stringify({
+    built: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
+    index: indexFile.replace(/^.*\//, ''),
+    packages: pkgs.length,
+    releases: rows.length,
+    records: sorted.length,
+    partial: sorted.filter((r) => r.affected[0].database_specific.partial).length,
+    standaloneOnly: sorted.filter((r) => r.affected[0].database_specific.standalone_only).length
+  }, null, 1) + '\n')
+}
 // Records whose first affected release is the earliest examined one: older releases may be affected too (index them
 // with build-index --older).
 // A line is open when no search found an unaffected release (or the line's start) before its first affected one.
