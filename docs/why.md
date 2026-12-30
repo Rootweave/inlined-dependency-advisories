@@ -85,3 +85,8 @@ Hand check, same day: "vite's shell-quote first affected in 8.0.0 (bounded)" res
 affected copy. The search assumes affectedness is monotonic in version order, which parallel release lines break.
 FIX BEFORE ANY RELEASE: search each major line separately (and order by publication time within a line), and
 express records as one range per line.
+Fixed the same day: records are now per release line (one SEMVER range per line: introduced, then fixed, or
+last_affected for an older line without a fix, or open for the newest line), the first-affected search runs within
+each line, and a fixed backport (vite 7.3.8) no longer clears a line it does not belong to. Result: 138 records (26
+partial), all lines searched, 39 records with a search that stopped at a release that could not be told (storybook
+packages), all valid against the OSV schema.

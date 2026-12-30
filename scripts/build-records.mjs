@@ -51,5 +51,7 @@ const records = recordsFromIndex(rows, advisories, new Date().toISOString().repl
 for (const r of records) writeFileSync(join(outDir, `${r.id}.json`), JSON.stringify(r, null, 1) + '\n')
 // Records whose first affected release is the earliest examined one: older releases may be affected too (index them
 // with build-index --older).
-const open = records.filter((r) => r.affected[0].versions[0] === r.affected[0].database_specific.examined[0] && r.affected[0].database_specific.first_affected?.bounded !== true)
-console.log(`${records.length} records (${records.filter((r) => r.affected[0].database_specific.partial).length} partial) from ${rows.length} releases; ${open.length} with the earliest examined release affected (packages: ${[...new Set(open.map((r) => r.affected[0].package.name))].join(', ')})`)
+// A line is open when no search found an unaffected release (or the line's start) before its first affected one.
+const open = records.filter((r) => Object.values(r.affected[0].database_specific.lines).some((l) => l.first_affected?.bounded !== true && l.introduced === r.affected[0].database_specific.examined.find((v) => v.split('.')[0] === l.introduced.split('.')[0])))
+const unbounded = records.filter((r) => Object.values(r.affected[0].database_specific.lines).some((l) => l.first_affected !== undefined && l.first_affected.bounded !== true))
+console.log(`${records.length} records (${records.filter((r) => r.affected[0].database_specific.partial).length} partial) from ${rows.length} releases; ${open.length} with a line not searched yet, ${unbounded.length} with a search that stopped early (packages: ${[...new Set([...open, ...unbounded].map((r) => r.affected[0].package.name))].join(', ')})`)

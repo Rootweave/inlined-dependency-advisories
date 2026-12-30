@@ -21,7 +21,7 @@ test('records: affected releases, first fixed release, candidates ignored, OSV s
   assert.deepEqual(host.affected[0].ranges, [{ type: 'SEMVER', events: [{ introduced: '1.0.0' }, { fixed: '1.2.0' }] }])
   assert.deepEqual(host.affected[0].database_specific.examined, ['1.0.0', '1.1.0', '1.2.0'])
   const other = recs.find((r) => r.affected[0].package.name === 'other')
-  assert.equal(other.affected[0].ranges, undefined)
+  assert.deepEqual(other.affected[0].ranges, [{ type: 'SEMVER', events: [{ introduced: '2.0.0' }] }])
   // Stable ids: the same input gives the same ids.
   assert.deepEqual(recordsFromIndex(rows, advisories, 'x').map((r) => r.id).sort(), recs.map((r) => r.id).sort())
 })
@@ -40,10 +40,29 @@ test('records: partial copies are marked from presence shares', () => {
   assert.match(rec.summary, /part of the code/)
 })
 
-test('records: a first affected release found earlier sets introduced', () => {
+test('records: a first affected release found earlier in the same line sets introduced; other lines do not', () => {
+  const r2 = [
+    { name: 'h2', version: '2.5.0', inlined: [{ name: 'ws', version: '8.0.0', how: ['versioned-path'] }] },
+    { name: 'h2', version: '2.6.0', inlined: [{ name: 'ws', version: '8.17.1', how: ['versioned-path'] }] }
+  ]
   const adv = new Map([['ws@8.0.0', ['GHSA-ws']], ['ws@8.17.1', []]])
-  const first = { 'host\u0000ws\u0000GHSA-ws': { introduced: '0.9.0', bounded: true, checked: ['0.8.0:false', '0.9.0:true'] } }
-  const [rec] = recordsFromIndex(rows.filter((r) => r.name === 'host'), adv, 'x', new Map(), first)
-  assert.deepEqual(rec.affected[0].ranges[0].events, [{ introduced: '0.9.0' }, { fixed: '1.2.0' }])
-  assert.equal(rec.affected[0].database_specific.first_affected.bounded, true)
+  const first = { 'h2\u0000ws\u0000GHSA-ws': { introduced: '2.1.0', bounded: true, checked: ['2.0.0:false', '2.1.0:true'] } }
+  const [rec] = recordsFromIndex(r2, adv, 'x', new Map(), first)
+  assert.deepEqual(rec.affected[0].ranges[0].events, [{ introduced: '2.1.0' }, { fixed: '2.6.0' }])
+  const other = { 'h2\u0000ws\u0000GHSA-ws': { introduced: '1.9.0', bounded: true, checked: [] } }
+  assert.deepEqual(recordsFromIndex(r2, adv, 'x', new Map(), other)[0].affected[0].ranges[0].events, [{ introduced: '2.5.0' }, { fixed: '2.6.0' }])
+})
+
+test('records: backport lines are judged separately (a fixed 7.3.8 does not clear 7.0.0; 8.x open)', () => {
+  const r3 = [
+    { name: 'v', version: '7.0.0', inlined: [{ name: 'sq', version: '1.8.0', how: ['versioned-path'] }] },
+    { name: 'v', version: '7.3.8', inlined: [{ name: 'sq', version: '1.12.0', how: ['versioned-path'] }] },
+    { name: 'v', version: '8.0.0', inlined: [{ name: 'sq', version: '1.8.0', how: ['versioned-path'] }] }
+  ]
+  const adv = new Map([['sq@1.8.0', ['GHSA-sq']], ['sq@1.12.0', []]])
+  const [rec] = recordsFromIndex(r3, adv, 'x')
+  assert.deepEqual(rec.affected[0].ranges.map((r) => r.events), [[{ introduced: '7.0.0' }, { fixed: '7.3.8' }], [{ introduced: '8.0.0' }]])
+  // A non-newest line without a fix ends at its last affected release.
+  const r4 = [r3[0], { name: 'v', version: '8.0.0', inlined: [{ name: 'sq', version: '1.12.0', how: ['versioned-path'] }] }]
+  assert.deepEqual(recordsFromIndex(r4, adv, 'x')[0].affected[0].ranges.map((r) => r.events), [[{ introduced: '7.0.0' }, { last_affected: '7.0.0' }]])
 })

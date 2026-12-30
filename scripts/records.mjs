@@ -1,6 +1,9 @@
 // Records from an index (pure: no network). See build-records.mjs.
 import { createHash } from 'node:crypto'
 
+/** The release line of a version: "8" for 8.x, "0.4" for 0.4.x (below 1.0 the minor version is the breaking one). */
+export const lineOf = (v) => { const [a = '', b = ''] = v.split('.'); return a === '0' ? `0.${b}` : a }
+
 export const cmp = (a, b) => { const pa = a.split('.').map(Number); const pb = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0) } return 0 }
 
 /**
@@ -36,17 +39,36 @@ export function recordsFromIndex (rows, advisories, now, presence = new Map(), f
     }
     for (const e of affected.values()) {
       const affectedVersions = [...e.releases.keys()].sort(cmp)
-      const last = affectedVersions[affectedVersions.length - 1]
-      // First examined release after the last affected one whose copy of X is exact and not affected by A, or that
-      // names inlined packages but not X.
-      const first = firstAffected[`${pkg}\u0000${e.inlined}\u0000${e.advisory}`]
-      const introduced = first !== undefined && cmp(first.introduced, affectedVersions[0]) < 0 ? first.introduced : affectedVersions[0]
-      const fixed = releases.find((r) => {
-        if (cmp(r.version, last) <= 0) return false
+      // Per release line (backport lines are published in parallel: version order across lines says nothing about
+      // time): the first affected release (the first examined one, or an earlier one found by first-affected.mjs), and
+      // the first examined release after the line's last affected one whose copy of X is exact and not affected by A,
+      // or that names inlined packages but not X.
+      const isFixed = (r) => {
         const copies = r.inlined.filter((i) => i.name === e.inlined)
         if (copies.length === 0) return r.inlined.length > 0
         return copies.every((i) => i.version && !(advisories.get(`${i.name}@${i.version}`) ?? []).includes(e.advisory))
-      })
+      }
+      const lines = [...new Set(affectedVersions.map(lineOf))].sort((a, b) => cmp(a.replace(/^(\d+)$/, '$1.0'), b.replace(/^(\d+)$/, '$1.0')))
+      const newestLine = lineOf(releases[releases.length - 1].version)
+      // One SEMVER range per line (the OSV schema does not allow "fixed" and "last_affected" in one range).
+      const ranges = []
+      const perLine = {}
+      for (const L of lines) {
+        const inLine = affectedVersions.filter((v) => lineOf(v) === L)
+        const lastL = inLine[inLine.length - 1]
+        const first = firstAffected[`${pkg}\u0000${e.inlined}\u0000${e.advisory}\u0000${L}`] ?? (L === lineOf(affectedVersions[0]) ? firstAffected[`${pkg}\u0000${e.inlined}\u0000${e.advisory}`] : undefined)
+        const introduced = first !== undefined && lineOf(first.introduced) === L && cmp(first.introduced, inLine[0]) < 0 ? first.introduced : inLine[0]
+        const fixedL = releases.find((r) => lineOf(r.version) === L && cmp(r.version, lastL) > 0 && isFixed(r))
+        const events = [{ introduced }]
+        if (fixedL) events.push({ fixed: fixedL.version })
+        // A line without a fixed release that is not the newest: affected up to its last examined affected release
+        // (the newer lines are judged by their own releases).
+        else if (L !== newestLine) events.push({ last_affected: lastL })
+        ranges.push({ type: 'SEMVER', events })
+        perLine[L] = { introduced, ...(fixedL ? { fixed: fixedL.version } : {}), ...(first !== undefined ? { first_affected: first } : {}) }
+      }
+      const fixedAll = ranges.flatMap((r) => r.events).filter((x) => x.fixed !== undefined).map((x) => x.fixed)
+      const fixed = fixedAll.length > 0 ? { version: fixedAll.join(', ') } : undefined
       const id = `x_IDA-${createHash('sha256').update(`${pkg}\u0000${e.inlined}\u0000${e.advisory}`).digest('hex').slice(0, 12)}`
       const inlinedVersions = [...new Set([...e.releases.values()].flatMap((s) => [...s]))].sort(cmp)
       const shares = [...e.releases].flatMap(([rv, vs]) => [...vs].map((v) => [`${rv}>${v}`, presence.get(`${pkg}@${rv}>${e.inlined}@${v}`)])).filter(([, p]) => p !== undefined)
@@ -63,12 +85,12 @@ export function recordsFromIndex (rows, advisories, now, presence = new Map(), f
         details: `Releases of the npm package ${pkg} include code from ${e.inlined} (${inlinedVersions.join(', ')}) in their own files (bundled; possibly only the parts ${pkg} uses), without declaring it as a dependency, so lockfile-based scanners do not report ${e.advisory} for projects that install ${pkg}. ${fixed ? `${pkg} ${fixed.version} is the first examined release whose copy is not affected.` : `No examined release of ${pkg} ships a copy that is not affected.`} An affected version range of the inlined package does not mean that ${pkg} uses the vulnerable code in an exploitable way.`,
         affected: [{
           package: { ecosystem: 'npm', name: pkg, purl: `pkg:npm/${pkg.replace(/^@/, '%40')}` },
-          ...(fixed ? { ranges: [{ type: 'SEMVER', events: [{ introduced }, { fixed: fixed.version }] }] } : {}),
+          ranges,
           versions: affectedVersions,
           database_specific: {
             inlined: { name: e.inlined, versions: Object.fromEntries([...e.releases].map(([rv, s]) => [rv, [...s].sort(cmp)])) },
             examined: releases.map((r) => r.version),
-            ...(first !== undefined ? { first_affected: { introduced: first.introduced, bounded: first.bounded, checked: first.checked } } : {}),
+            lines: perLine,
             ...(shares.length > 0 ? { presence: Object.fromEntries(shares.map(([k, p]) => [k, { share: Math.round(p.share * 1000) / 1000, matched: p.matched, total: p.total }])) } : {}),
             ...(partial ? { partial: true, partial_note: `At most ${Math.round((maxShare ?? 0) * 100)}% of the inlined version's code fingerprints are found in these releases: the vulnerable code may not be included.` } : {}),
             evidence: Object.fromEntries(releases.filter((r) => e.releases.has(r.version)).map((r) => [r.version, r.inlined.filter((i) => i.name === e.inlined && i.version).map((i) => i.how.join('+'))]))
@@ -78,7 +100,7 @@ export function recordsFromIndex (rows, advisories, now, presence = new Map(), f
           { type: 'ADVISORY', url: `https://osv.dev/vulnerability/${e.advisory}` },
           { type: 'WEB', url: 'https://github.com/Rootweave/inlined-dependency-advisories' }
         ],
-        database_specific: { source: 'inlined-dependency-advisories', note: first?.bounded === true ? 'The releases listed in examined were indexed; the first affected release was found by a search over earlier releases (first_affected), assuming the copy stays affected from there on.' : 'Only the releases listed in affected[0].database_specific.examined (and first_affected.checked, if present) were examined; earlier releases may be affected too.' }
+        database_specific: { source: 'inlined-dependency-advisories', note: 'Per release line (affected[0].database_specific.lines): the releases listed in examined were indexed; an earlier first affected release may have been found by a search within the line (first_affected, bounded or not). Releases of a line before its introduced version may be affected too unless first_affected.bounded is true.' }
       }
       out.push(record)
     }

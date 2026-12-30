@@ -9,6 +9,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { cachedFetcher } from '../../inlined-dependency-audit/dist/cache.js'
 import { cachedBytes, compareVersions, inlinedVersions } from '../../inlined-dependency-audit/dist/index.js'
+import { lineOf } from './records.mjs'
 
 const [dir, out] = process.argv.slice(2)
 const cache = join(homedir(), '.cache', 'inlined-dependency-audit')
@@ -46,13 +47,18 @@ for (const f of readdirSync(dir).sort()) {
   const r = JSON.parse(readFileSync(join(dir, f), 'utf8'))
   const a = r.affected[0]
   const examined = a.database_specific.examined
-  if (a.versions[0] !== examined[0]) continue
   const pkg = a.package.name
   const inlined = a.database_specific.inlined.name
   const advisory = r.related[0]
-  if (result[`${pkg}\u0000${inlined}\u0000${advisory}`] !== undefined) continue
   const all = await releasesOf(pkg)
-  const before = all.filter((v) => compareVersions(v, examined[0]) < 0)
+  // Each release line whose first examined release is affected: search that line's earlier releases.
+  for (const L of Object.keys(a.database_specific.lines ?? {})) {
+  const examinedL = examined.filter((v) => lineOf(v) === L)
+  const affectedL = a.versions.filter((v) => lineOf(v) === L)
+  if (examinedL.length === 0 || affectedL[0] !== examinedL[0]) continue
+  const key = `${pkg}\u0000${inlined}\u0000${advisory}\u0000${L}`
+  if (result[key] !== undefined) continue
+  const before = all.filter((v) => lineOf(v) === L && compareVersions(v, examinedL[0]) < 0)
   // affected(v): true, false, or null (cannot tell).
   const affected = async (v) => {
     const vs = await versionsAt(pkg, v, inlined)
@@ -86,11 +92,12 @@ for (const f of readdirSync(dir).sort()) {
     else if (res === false) lo = mid + 1
     else { stopped = true; break }
   }
-  const introduced = before[hi] ?? examined[0]
-  // Bounded: an unaffected release (or the first release) was found right before `introduced`.
-  result[`${pkg}\u0000${inlined}\u0000${advisory}`] = { introduced, checked, bounded: !stopped && lo === hi }
+  const introduced = before[hi] ?? examinedL[0]
+  // Bounded: an unaffected release (or the line's first release) was found right before `introduced`.
+  result[key] = { introduced, checked, bounded: !stopped && lo === hi }
   writeFileSync(out, JSON.stringify(result, null, 1) + '\n')
-  console.log(`${pkg} > ${inlined} ${advisory}: introduced ${introduced}${stopped ? ' (search stopped: a release could not be told)' : ''} [${checked.length} probes]`)
+  console.log(`${pkg} > ${inlined} ${advisory} (${L}.x): introduced ${introduced}${stopped ? ' (search stopped: a release could not be told)' : ''} [${checked.length} probes]`)
+  }
 }
 writeFileSync(out, JSON.stringify(result, null, 1) + '\n')
 console.log(`${Object.keys(result).length} lower bounds; notes: ${notes.length}`)
