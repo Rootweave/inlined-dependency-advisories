@@ -20,6 +20,10 @@ before install, SBOM pipelines), and they cannot scan files.
 - GitHub advisory database / OSV: advisories under the bundling package exist only when its maintainers publish one
   (Pillow did for its bundled libwebp in 2023). For the 8 cases above, OSV has no advisory at all for those releases
   (querybatch by package and version, 2026-12-30).
+- Measured on the pilot index (last 15 releases of the 8 packages, 2026-12-30): of 1,271 (release, inlined copy,
+  advisory) combinations, 6 are covered by an advisory that also names the bundling package (launch-editor's
+  advisories list vite's affected releases, GHSA-587h-7wmj-h5pm, GHSA-698v-4r3x-3vcv, GHSA-r825-w8mm-5pxw); such
+  releases are left out of our records.
 - Retire.js: signatures of front-end libraries in files; no lockfile-level data.
 - Commercial SCA (Socket, Snyk): proprietary; not consumable by open scanners.
 - inlined-dependency-audit (Rootweave): needs installed files.
@@ -45,8 +49,9 @@ directory), by cve-package-advisories' consumers, and by inlined-dependency-audi
 
 ## Pilot (2026-12-30, scripts/build-index.mjs + scripts/build-records.mjs)
 
-Last 15 releases of the 8 packages above (running at the end of the first session). First output from the releases
-of vite and storybook: 54 records, e.g. vite inlines ws 8.21.3-8.22.2 (GHSA-37g9-w4hg-h9qr) in 8.3.1-8.3.x, first
+Last 15 releases of the 8 packages above (data/index-pilot.jsonl, 120 releases): 116 records, 95 of them with the
+earliest examined release affected (older releases to be indexed with build-index --older). From the first part (vite
+and storybook): 54 records, e.g. vite inlines ws 8.21.3-8.22.2 (GHSA-37g9-w4hg-h9qr) in 8.3.1-8.3.x, first
 examined release with a fixed copy 8.4.0; storybook 10.6.9 inlines react-router 6.15.0 (6 advisories), no examined
 release with a fixed copy. Known gap: `introduced` is the first examined release (earlier ones may be affected too,
 stated in each record); the index must go back to where a copy first appears.
