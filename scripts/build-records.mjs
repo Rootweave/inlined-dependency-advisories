@@ -43,9 +43,13 @@ if (!process.argv.includes('--no-presence')) {
   }
 }
 mkdirSync(outDir, { recursive: true })
-const records = recordsFromIndex(rows, advisories, new Date().toISOString().replace(/\.\d+Z$/, 'Z'), presence)
+// First affected releases found before the examined ones (scripts/first-affected.mjs), if computed.
+const firstFile = join(indexFile, '..', 'first-affected.json')
+let firstAffected = {}
+try { firstAffected = JSON.parse(readFileSync(firstFile, 'utf8')) } catch {}
+const records = recordsFromIndex(rows, advisories, new Date().toISOString().replace(/\.\d+Z$/, 'Z'), presence, firstAffected)
 for (const r of records) writeFileSync(join(outDir, `${r.id}.json`), JSON.stringify(r, null, 1) + '\n')
 // Records whose first affected release is the earliest examined one: older releases may be affected too (index them
 // with build-index --older).
-const open = records.filter((r) => r.affected[0].versions[0] === r.affected[0].database_specific.examined[0])
+const open = records.filter((r) => r.affected[0].versions[0] === r.affected[0].database_specific.examined[0] && r.affected[0].database_specific.first_affected?.bounded !== true)
 console.log(`${records.length} records (${records.filter((r) => r.affected[0].database_specific.partial).length} partial) from ${rows.length} releases; ${open.length} with the earliest examined release affected (packages: ${[...new Set(open.map((r) => r.affected[0].package.name))].join(', ')})`)

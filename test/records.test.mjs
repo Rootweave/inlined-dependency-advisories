@@ -39,3 +39,11 @@ test('records: partial copies are marked from presence shares', () => {
   assert.equal(rec.affected[0].database_specific.partial, true)
   assert.match(rec.summary, /part of the code/)
 })
+
+test('records: a first affected release found earlier sets introduced', () => {
+  const adv = new Map([['ws@8.0.0', ['GHSA-ws']], ['ws@8.17.1', []]])
+  const first = { 'host\u0000ws\u0000GHSA-ws': { introduced: '0.9.0', bounded: true, checked: ['0.8.0:false', '0.9.0:true'] } }
+  const [rec] = recordsFromIndex(rows.filter((r) => r.name === 'host'), adv, 'x', new Map(), first)
+  assert.deepEqual(rec.affected[0].ranges[0].events, [{ introduced: '0.9.0' }, { fixed: '1.2.0' }])
+  assert.equal(rec.affected[0].database_specific.first_affected.bounded, true)
+})
