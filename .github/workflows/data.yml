@@ -1,0 +1,60 @@
+name: data
+
+# Daily: indexes new releases of the bundling packages (scripts/bundlers-top500.txt), searches first affected releases
+# for new records, rebuilds the records (data/records.json, data/info.json) and commits data/ when it changed.
+# The detection comes from inlined-dependency-audit, checked out at a pinned commit (its v0.1.0 tag) next to this
+# repository (the scripts import it from ../../inlined-dependency-audit/dist).
+on:
+  schedule:
+    - cron: "40 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          path: inlined-dependency-advisories
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: Rootweave/inlined-dependency-audit
+          ref: 15a65f2b7c7a7dfc093b2b26498c8f08cf25eced  # v0.1.0
+          path: inlined-dependency-audit
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: 24
+      # npm tarballs, registry metadata and lockfiles at commits (immutable), kept between runs.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/inlined-dependency-audit
+          key: ida-cache-${{ github.run_id }}
+          restore-keys: ida-cache-
+      - name: Build inlined-dependency-audit
+        working-directory: inlined-dependency-audit
+        run: npm ci --ignore-scripts && npm run build
+      - name: Index, first affected releases, records
+        working-directory: inlined-dependency-advisories
+        run: |
+          npm ci --ignore-scripts && npm run build
+          node scripts/build-index.mjs scripts/bundlers-top500.txt 30 data/index.jsonl
+          node scripts/build-records.mjs data/index.jsonl ../work/draft --no-presence
+          node scripts/first-affected.mjs ../work/draft data/first-affected.json
+          node scripts/build-records.mjs data/index.jsonl ../work/records --package-data
+          npm test
+      - name: Commit the data if the records changed
+        working-directory: inlined-dependency-advisories
+        run: |
+          git add data/index.jsonl data/first-affected.json data/records.json data/info.json
+          if git diff --cached --quiet -- data/records.json data/index.jsonl; then echo "data unchanged"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Data: $(date -u +%Y-%m-%d)"
+          git push
