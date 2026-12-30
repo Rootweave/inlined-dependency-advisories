@@ -1,8 +1,11 @@
 // Records from an index (pure: no network). See build-records.mjs.
 import { createHash } from 'node:crypto'
 
-/** The release line of a version: "8" for 8.x, "0.4" for 0.4.x (below 1.0 the minor version is the breaking one). */
-export const lineOf = (v) => { const [a = '', b = ''] = v.split('.'); return a === '0' ? `0.${b}` : a }
+/**
+ * The release line of a version: major.minor ("8.3" for 8.3.x). Packages publish patch releases of older minor lines
+ * after newer ones (vite 8.1.7 after 8.2.0), so version order says nothing about time across minor lines.
+ */
+export const lineOf = (v) => { const [a = '', b = ''] = v.split('.'); return `${a}.${b}` }
 
 export const cmp = (a, b) => { const pa = a.split('.').map(Number); const pb = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0) } return 0 }
 
@@ -48,7 +51,7 @@ export function recordsFromIndex (rows, advisories, now, presence = new Map(), f
         if (copies.length === 0) return r.inlined.length > 0
         return copies.every((i) => i.version && !(advisories.get(`${i.name}@${i.version}`) ?? []).includes(e.advisory))
       }
-      const lines = [...new Set(affectedVersions.map(lineOf))].sort((a, b) => cmp(a.replace(/^(\d+)$/, '$1.0'), b.replace(/^(\d+)$/, '$1.0')))
+      const lines = [...new Set(affectedVersions.map(lineOf))].sort((a, b) => cmp(`${a}.0`, `${b}.0`))
       const newestLine = lineOf(releases[releases.length - 1].version)
       // One SEMVER range per line (the OSV schema does not allow "fixed" and "last_affected" in one range).
       const ranges = []

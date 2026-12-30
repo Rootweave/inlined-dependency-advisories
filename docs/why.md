@@ -95,3 +95,6 @@ version order within a major line (8.1.7 after 8.2.0, 8.2.6 after 8.3.0), next 7
 playwright, prettier and rollup-plugin-typescript2 none. So lines must be major.minor (where a package backports to
 older minors): next step - lineOf by minor when the package has out-of-order releases (or always), records and
 first-affected per such line, no claims for unexamined lines.
+Done the same day: lines are major.minor; first-affected rerun per minor line: 615 line lower bounds, all bounded
+(searches stay within a minor line, where releases can be told); 138 records (26 partial), all valid. Records make no
+claim for minor lines that have no examined release.
