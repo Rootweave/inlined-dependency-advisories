@@ -42,3 +42,11 @@ directory), by cve-package-advisories' consumers, and by inlined-dependency-audi
 3. Precision: records built from exact sources only at first (versions stated in files or single in the lockfile);
    candidates and fingerprint results excluded or marked; a hand check of a sample before release.
 4. Distribution: an npm data package (dated versions) plus OSV JSON files in the repository; daily workflow.
+
+## Pilot (2026-12-30, scripts/build-index.mjs + scripts/build-records.mjs)
+
+Last 15 releases of the 8 packages above (running at the end of the first session). First output from the releases
+of vite and storybook: 54 records, e.g. vite inlines ws 8.21.3-8.22.2 (GHSA-37g9-w4hg-h9qr) in 8.3.1-8.3.x, first
+examined release with a fixed copy 8.4.0; storybook 10.6.9 inlines react-router 6.15.0 (6 advisories), no examined
+release with a fixed copy. Known gap: `introduced` is the first examined release (earlier ones may be affected too,
+stated in each record); the index must go back to where a copy first appears.
