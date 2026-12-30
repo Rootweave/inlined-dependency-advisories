@@ -34,7 +34,7 @@ const advisoriesOf = async (name, version) => {
 const releasesCache = new Map()
 const releasesOf = async (pkg) => {
   if (!releasesCache.has(pkg)) {
-    const doc = await (await fetch(`https://registry.npmjs.org/${pkg.replace('/', '%2F')}`, { headers: { accept: 'application/vnd.npm.install-v1+json' } })).json()
+    const doc = await (await fetch(`https://registry.npmjs.org/${encodeURIComponent(pkg)}`, { headers: { accept: 'application/vnd.npm.install-v1+json' } })).json()
     releasesCache.set(pkg, Object.keys(doc.versions ?? {}).filter((v) => !v.includes('-')).sort(compareVersions))
   }
   return releasesCache.get(pkg)

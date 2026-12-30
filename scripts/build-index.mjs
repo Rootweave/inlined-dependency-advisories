@@ -19,7 +19,7 @@ const cache = join(homedir(), '.cache', 'inlined-dependency-audit')
 const fetcher = cachedFetcher(globalThis.fetch, cache)
 const bytes = cachedBytes(join(cache, 'tarballs'))
 for (const name of readFileSync(listFile, 'utf8').split('\n').filter(Boolean)) {
-  const doc = await (await fetch(`https://registry.npmjs.org/${name.replace('/', '%2F')}`, { headers: { accept: 'application/vnd.npm.install-v1+json' } })).json()
+  const doc = await (await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}`, { headers: { accept: 'application/vnd.npm.install-v1+json' } })).json()
   const all = Object.keys(doc.versions ?? {}).filter((v) => !v.includes('-')).sort(compareVersions)
   const mine = indexed.filter((r) => r.name === name).map((r) => r.version).sort(compareVersions)
   const releases = older && mine.length > 0
