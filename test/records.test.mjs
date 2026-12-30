@@ -31,3 +31,11 @@ test('records: a release that OSV already lists under the same advisory is not c
   const recs = recordsFromIndex(rows.filter((r) => r.name === 'host'), adv, 'x')
   assert.equal(recs.length, 0)
 })
+
+test('records: partial copies are marked from presence shares', () => {
+  const adv = new Map([['ws@8.0.0', ['GHSA-ws']]])
+  const presence = new Map([['other@2.0.0>ws@8.0.0', { share: 0.05, matched: 3, total: 60 }]])
+  const [rec] = recordsFromIndex(rows.filter((r) => r.name === 'other'), adv, 'x', presence)
+  assert.equal(rec.affected[0].database_specific.partial, true)
+  assert.match(rec.summary, /part of the code/)
+})

@@ -22,10 +22,30 @@ for (let k = 0; k < pairs.length; k += 500) {
   chunk.forEach(([n, v], j) => advisories.set(`${n}@${v}`, (res.results[j].vulns ?? []).map((x) => x.id)))
 }
 
+// Presence: the share of each affected inlined version's code fingerprints found in the bundling release (from npm
+// tarballs; inlined-dependency-audit's winnowing).
+const presence = new Map()
+if (!process.argv.includes('--no-presence')) {
+  const { homedir } = await import('node:os')
+  const { cachedFetcher } = await import('../../inlined-dependency-audit/dist/cache.js')
+  const ida = await import('../../inlined-dependency-audit/dist/index.js')
+  const cache = join(homedir(), '.cache', 'inlined-dependency-audit')
+  const printsOf = ida.packagePrints(cachedFetcher(globalThis.fetch, cache), ida.cachedBytes(join(cache, 'tarballs')), [])
+  const draft = recordsFromIndex(rows, advisories, 'x')
+  const keys = new Set()
+  for (const r of draft) { const a = r.affected[0]; for (const [rv, vs] of Object.entries(a.database_specific.inlined.versions)) for (const v of vs) keys.add(`${a.package.name}@${rv}>${a.database_specific.inlined.name}@${v}`) }
+  for (const k of keys) {
+    const [host, inl] = k.split('>')
+    const ha = host.lastIndexOf('@'); const ia = inl.lastIndexOf('@')
+    const hp = await printsOf(host.slice(0, ha), host.slice(ha + 1))
+    const ip = await printsOf(inl.slice(0, ia), inl.slice(ia + 1))
+    if (hp && ip) presence.set(k, ida.containment(ip.prints, hp.prints, 1))
+  }
+}
 mkdirSync(outDir, { recursive: true })
-const records = recordsFromIndex(rows, advisories, new Date().toISOString().replace(/\.\d+Z$/, 'Z'))
+const records = recordsFromIndex(rows, advisories, new Date().toISOString().replace(/\.\d+Z$/, 'Z'), presence)
 for (const r of records) writeFileSync(join(outDir, `${r.id}.json`), JSON.stringify(r, null, 1) + '\n')
 // Records whose first affected release is the earliest examined one: older releases may be affected too (index them
 // with build-index --older).
 const open = records.filter((r) => r.affected[0].versions[0] === r.affected[0].database_specific.examined[0])
-console.log(`${records.length} records from ${rows.length} releases; ${open.length} with the earliest examined release affected (packages: ${[...new Set(open.map((r) => r.affected[0].package.name))].join(', ')})`)
+console.log(`${records.length} records (${records.filter((r) => r.affected[0].database_specific.partial).length} partial) from ${rows.length} releases; ${open.length} with the earliest examined release affected (packages: ${[...new Set(open.map((r) => r.affected[0].package.name))].join(', ')})`)

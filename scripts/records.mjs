@@ -7,9 +7,11 @@ export const cmp = (a, b) => { const pa = a.split('.').map(Number); const pb = b
  * rows: index lines; advisories: Map "name@version" -> advisory ids (of inlined packages and, if known, of the
  * bundling packages' releases themselves); now: ISO timestamp. Returns OSV records. A release of the bundling package
  * that OSV already lists under the same advisory (multi-package advisories, such as launch-editor's, which names vite)
- * is not counted: the existing advisory covers it.
+ * is not counted: the existing advisory covers it. presence (optional): Map "P@release>X@version" -> { share, matched,
+ * total } from code fingerprints; a record whose copies all show little of the inlined version's code (at least 20
+ * fingerprints, under 30% found and not 50 at 15%) is marked partial.
  */
-export function recordsFromIndex (rows, advisories, now) {
+export function recordsFromIndex (rows, advisories, now, presence = new Map()) {
   const byPkg = new Map()
   for (const r of rows.filter((x) => !x.error)) { const list = byPkg.get(r.name) ?? []; list.push(r); byPkg.set(r.name, list) }
   for (const list of byPkg.values()) list.sort((a, b) => cmp(a.version, b.version))
@@ -44,13 +46,17 @@ export function recordsFromIndex (rows, advisories, now) {
       })
       const id = `x_IDA-${createHash('sha256').update(`${pkg}\u0000${e.inlined}\u0000${e.advisory}`).digest('hex').slice(0, 12)}`
       const inlinedVersions = [...new Set([...e.releases.values()].flatMap((s) => [...s]))].sort(cmp)
+      const shares = [...e.releases].flatMap(([rv, vs]) => [...vs].map((v) => [`${rv}>${v}`, presence.get(`${pkg}@${rv}>${e.inlined}@${v}`)])).filter(([, p]) => p !== undefined)
+      const full = (p) => p.total < 20 || p.share >= 0.3 || (p.matched >= 50 && p.share >= 0.15)
+      const partial = shares.length > 0 && shares.every(([, p]) => !full(p))
+      const maxShare = shares.length > 0 ? Math.max(...shares.map(([, p]) => p.share)) : null
       const record = {
         schema_version: '1.6.0',
         id,
         modified: now,
         published: now,
         related: [e.advisory],
-        summary: `${pkg} includes code from ${e.inlined} ${inlinedVersions.join(', ')}, affected by ${e.advisory}`,
+        summary: `${pkg} includes ${partial ? 'part of the code' : 'code'} from ${e.inlined} ${inlinedVersions.join(', ')}, affected by ${e.advisory}`,
         details: `Releases of the npm package ${pkg} include code from ${e.inlined} (${inlinedVersions.join(', ')}) in their own files (bundled; possibly only the parts ${pkg} uses), without declaring it as a dependency, so lockfile-based scanners do not report ${e.advisory} for projects that install ${pkg}. ${fixed ? `${pkg} ${fixed.version} is the first examined release whose copy is not affected.` : `No examined release of ${pkg} ships a copy that is not affected.`} An affected version range of the inlined package does not mean that ${pkg} uses the vulnerable code in an exploitable way.`,
         affected: [{
           package: { ecosystem: 'npm', name: pkg, purl: `pkg:npm/${pkg.replace(/^@/, '%40')}` },
@@ -59,6 +65,8 @@ export function recordsFromIndex (rows, advisories, now) {
           database_specific: {
             inlined: { name: e.inlined, versions: Object.fromEntries([...e.releases].map(([rv, s]) => [rv, [...s].sort(cmp)])) },
             examined: releases.map((r) => r.version),
+            ...(shares.length > 0 ? { presence: Object.fromEntries(shares.map(([k, p]) => [k, { share: Math.round(p.share * 1000) / 1000, matched: p.matched, total: p.total }])) } : {}),
+            ...(partial ? { partial: true, partial_note: `At most ${Math.round((maxShare ?? 0) * 100)}% of the inlined version's code fingerprints are found in these releases: the vulnerable code may not be included.` } : {}),
             evidence: Object.fromEntries(releases.filter((r) => e.releases.has(r.version)).map((r) => [r.version, r.inlined.filter((i) => i.name === e.inlined && i.version).map((i) => i.how.join('+'))]))
           }
         }],
