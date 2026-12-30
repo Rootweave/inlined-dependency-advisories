@@ -47,7 +47,17 @@ mkdirSync(outDir, { recursive: true })
 const firstFile = join(indexFile, '..', 'first-affected.json')
 let firstAffected = {}
 try { firstAffected = JSON.parse(readFileSync(firstFile, 'utf8')) } catch {}
-const records = recordsFromIndex(rows, advisories, new Date().toISOString().replace(/\.\d+Z$/, 'Z'), presence, firstAffected)
+const built = recordsFromIndex(rows, advisories, new Date().toISOString().replace(/\.\d+Z$/, 'Z'), presence, firstAffected)
+// Stable timestamps: a record keeps its `published`, and its `modified` unless its content changed (otherwise every
+// build would rewrite every record).
+let previous = new Map()
+try { previous = new Map(JSON.parse(readFileSync(new URL('../data/records.json', import.meta.url), 'utf8')).map((r) => [r.id, r])) } catch {}
+const content = (r) => JSON.stringify({ ...r, modified: undefined, published: undefined })
+const records = built.map((r) => {
+  const old = previous.get(r.id)
+  if (old === undefined) return r
+  return { ...r, published: old.published, modified: content(old) === content(r) ? old.modified : r.modified }
+})
 for (const r of records) writeFileSync(join(outDir, `${r.id}.json`), JSON.stringify(r, null, 1) + '\n')
 // --package-data: also the files the npm package ships (data/records.json, data/info.json).
 if (process.argv.includes('--package-data')) {
