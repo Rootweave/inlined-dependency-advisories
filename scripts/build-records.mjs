@@ -39,7 +39,8 @@ if (!process.argv.includes('--no-presence')) {
     const ha = host.lastIndexOf('@'); const ia = inl.lastIndexOf('@')
     const hp = await printsOf(host.slice(0, ha), host.slice(ha + 1))
     const ip = await printsOf(inl.slice(0, ia), inl.slice(ia + 1))
-    if (hp && ip) presence.set(k, ida.containment(ip.prints, hp.prints, 1))
+    // null: could not be computed (the record says so instead of looking complete).
+    presence.set(k, hp && ip ? ida.containment(ip.prints, hp.prints, 1) : null)
   }
 }
 mkdirSync(outDir, { recursive: true })

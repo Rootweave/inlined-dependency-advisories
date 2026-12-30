@@ -18,7 +18,9 @@ export function lockedVersions (file: string, text: string): Map<string, Set<str
   if (base === 'package-lock.json' || base === 'npm-shrinkwrap.json') {
     let lock: { packages?: Record<string, { name?: unknown, version?: unknown, link?: unknown }>, dependencies?: unknown }
     try { lock = JSON.parse(text) } catch { return null }
-    if (typeof lock !== 'object' || lock === null) return null
+    // Neither "packages" (v2/v3) nor "dependencies" (v1): not a lockfile.
+    if (typeof lock !== 'object' || lock === null || Array.isArray(lock)) return null
+    if ((typeof lock.packages !== 'object' || lock.packages === null) && (typeof lock.dependencies !== 'object' || lock.dependencies === null)) return null
     if (typeof lock.packages === 'object' && lock.packages !== null) {
       for (const [k, v] of Object.entries(lock.packages)) {
         if (!k.includes('node_modules/') || typeof v !== 'object' || v === null || v.link === true) continue
@@ -39,7 +41,8 @@ export function lockedVersions (file: string, text: string): Map<string, Set<str
   }
   if (base === 'yarn.lock') {
     const lock = parseYarnLock(text)
-    if (lock.size === 0) return null
+    // A lockfile without entries (a project without dependencies) is still a yarn.lock.
+    if (lock.size === 0) return /^# yarn lockfile v1|^__metadata:/m.test(text) ? out : null
     for (const e of lock.values()) if (!e.local) add(e.name, e.version)
     return out
   }

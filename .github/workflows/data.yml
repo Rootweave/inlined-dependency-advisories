@@ -1,16 +1,19 @@
 name: data
 
 # Daily: indexes new releases of the bundling packages (scripts/bundlers-top500.txt), searches first affected releases
-# for new records, rebuilds the records (data/records.json, data/info.json) and commits data/ when it changed.
+# for new or re-anchored record lines, rebuilds the records (data/records.json, data/info.json), validates them against
+# the OSV schema, and commits data/ when it changed.
 # The detection comes from inlined-dependency-audit, checked out at a pinned commit (its v0.1.0 tag) next to this
 # repository (the scripts import it from ../../inlined-dependency-audit/dist).
+# Two jobs: "build" parses untrusted npm tarballs with a read-only token and no stored credentials; "commit" only
+# writes the resulting data/ files back (with the write token), rebasing on concurrent pushes.
 on:
   schedule:
     - cron: "40 4 * * *"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: data
@@ -24,6 +27,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           path: inlined-dependency-advisories
+          persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: Rootweave/inlined-dependency-audit
@@ -51,10 +55,39 @@ jobs:
           node scripts/first-affected.mjs ../work/draft data/first-affected.json
           node scripts/build-records.mjs data/index.jsonl ../work/records --package-data
           npm test
-      - name: Commit the data if the records changed
+      - name: Validate the records against the OSV schema
         working-directory: inlined-dependency-advisories
         run: |
+          pip install --quiet jsonschema==4.23.0
+          curl -sSfL -o ../work/osv-schema.json https://raw.githubusercontent.com/ossf/osv-schema/40c23c7f09b7e4cac8ab46f7e451e232e2bd7beb/validation/schema.json
+          python3 -I scripts/validate.py ../work/osv-schema.json data/records.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: data
+          path: |
+            inlined-dependency-advisories/data/index.jsonl
+            inlined-dependency-advisories/data/first-affected.json
+            inlined-dependency-advisories/data/records.json
+            inlined-dependency-advisories/data/info.json
+          if-no-files-found: error
+
+  commit:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: data
+          path: data
+      - name: Commit the data if it changed
+        run: |
           git add data/index.jsonl data/first-affected.json data/records.json data/info.json
-          if git diff --cached --quiet -- data/records.json data/index.jsonl; then echo "data unchanged"; exit 0; fi
+          if git diff --cached --quiet -- data/records.json data/index.jsonl data/first-affected.json; then echo "data unchanged"; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Data: $(date -u +%Y-%m-%d)"
-          git push
+          # Pushes to main during the build: rebase on them (data/ is written only by this workflow).
+          for i in 1 2 3; do git pull --rebase --quiet origin main && git push --quiet origin HEAD:main && exit 0; sleep 10; done
+          exit 1

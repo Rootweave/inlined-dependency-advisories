@@ -5,40 +5,32 @@
 // verified so far). Output: JSON { "P\u0000X\u0000A": { introduced, checked: [...], bounded: true|false } }.
 // Usage: node scripts/first-affected.mjs RECORDS_DIR OUT.json
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { cachedFetcher } from '../../inlined-dependency-audit/dist/cache.js'
-import { cachedBytes, compareVersions, inlinedVersions } from '../../inlined-dependency-audit/dist/index.js'
+import { compareVersions } from '../../inlined-dependency-audit/dist/index.js'
 import { lineOf } from './records.mjs'
+import { indexRelease, registryDoc } from './release.mjs'
 
 const [dir, out] = process.argv.slice(2)
-const cache = join(homedir(), '.cache', 'inlined-dependency-audit')
-const fetcher = cachedFetcher(globalThis.fetch, cache)
-const bytes = cachedBytes(join(cache, 'tarballs'))
-const notes = []
-const versionsCache = new Map()
-const versionsAt = async (pkg, release, inlined) => {
-  const key = `${pkg}@${release}>${inlined}`
-  if (!versionsCache.has(key)) versionsCache.set(key, await inlinedVersions(pkg, release, inlined, fetcher, bytes, notes))
-  return versionsCache.get(key)
+// Index rows of probed releases (same evidence as the index), advisories of inlined versions, releases.
+const rowCache = new Map()
+const docs = new Map()
+const docOf = async (pkg) => { if (!docs.has(pkg)) docs.set(pkg, await registryDoc(pkg)); return docs.get(pkg) }
+const rowAt = async (pkg, release) => {
+  const key = `${pkg}@${release}`
+  if (!rowCache.has(key)) rowCache.set(key, await indexRelease(pkg, release, (await docOf(pkg)).versions[release]))
+  return rowCache.get(key)
 }
 const advCache = new Map()
 const advisoriesOf = async (name, version) => {
   const key = `${name}@${version}`
   if (!advCache.has(key)) {
-    const res = await (await fetch('https://api.osv.dev/v1/query', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ package: { name, ecosystem: 'npm' }, version }) })).json()
-    advCache.set(key, (res.vulns ?? []).map((v) => v.id))
+    const res = await fetch('https://api.osv.dev/v1/query', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ package: { name, ecosystem: 'npm' }, version }) })
+    if (!res.ok) throw new Error(`OSV: HTTP ${res.status}`)
+    advCache.set(key, ((await res.json()).vulns ?? []).map((v) => v.id))
   }
   return advCache.get(key)
 }
-const releasesCache = new Map()
-const releasesOf = async (pkg) => {
-  if (!releasesCache.has(pkg)) {
-    const doc = await (await fetch(`https://registry.npmjs.org/${encodeURIComponent(pkg)}`, { headers: { accept: 'application/vnd.npm.install-v1+json' } })).json()
-    releasesCache.set(pkg, Object.keys(doc.versions ?? {}).filter((v) => !v.includes('-')).sort(compareVersions))
-  }
-  return releasesCache.get(pkg)
-}
+const releasesOf = async (pkg) => Object.keys((await docOf(pkg)).versions ?? {}).filter((v) => !v.includes('-')).sort(compareVersions)
 
 // Resumable: results so far are read from OUT.json and written after each record.
 let result = {}
@@ -57,14 +49,19 @@ for (const f of readdirSync(dir).sort()) {
   const affectedL = a.versions.filter((v) => lineOf(v) === L)
   if (examinedL.length === 0 || affectedL[0] !== examinedL[0]) continue
   const key = `${pkg}\u0000${inlined}\u0000${advisory}\u0000${L}`
-  if (result[key] !== undefined) continue
+  // Results are reused only while the line's first examined release (the anchor) is the same.
+  if (result[key] !== undefined && result[key].anchor === examinedL[0]) continue
   const before = all.filter((v) => lineOf(v) === L && compareVersions(v, examinedL[0]) < 0)
   // affected(v): true, false, or null (cannot tell).
+  // Exact evidence only, as in the records: a copy without an exact version, or a release that cannot be read, cannot
+  // be told; no copy at all counts as unaffected only if the release names other inlined packages.
   const affected = async (v) => {
-    const vs = await versionsAt(pkg, v, inlined)
-    if (vs === null) return null
-    if (vs.length === 0) return false
-    for (const x of vs) if ((await advisoriesOf(inlined, x)).includes(advisory)) return true
+    const row = await rowAt(pkg, v)
+    if (row.error !== undefined) return null
+    const copies = row.inlined.filter((i) => i.name === inlined)
+    if (copies.length === 0) return row.inlined.length > 0 ? false : null
+    if (copies.some((i) => !i.version)) return null
+    for (const c of copies) if ((await advisoriesOf(inlined, c.version)).includes(advisory)) return true
     return false
   }
   // Galloping back from the earliest examined release (1, 2, 4, ... releases before it) while releases are affected;
@@ -94,10 +91,10 @@ for (const f of readdirSync(dir).sort()) {
   }
   const introduced = before[hi] ?? examinedL[0]
   // Bounded: an unaffected release (or the line's first release) was found right before `introduced`.
-  result[key] = { introduced, checked, bounded: !stopped && lo === hi }
+  result[key] = { introduced, checked, bounded: !stopped && lo === hi, anchor: examinedL[0] }
   writeFileSync(out, JSON.stringify(result, null, 1) + '\n')
   console.log(`${pkg} > ${inlined} ${advisory} (${L}.x): introduced ${introduced}${stopped ? ' (search stopped: a release could not be told)' : ''} [${checked.length} probes]`)
   }
 }
 writeFileSync(out, JSON.stringify(result, null, 1) + '\n')
-console.log(`${Object.keys(result).length} lower bounds; notes: ${notes.length}`)
+console.log(`${Object.keys(result).length} lower bounds`)

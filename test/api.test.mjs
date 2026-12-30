@@ -62,3 +62,9 @@ test('affects: OSV evaluation order - consecutive introduced events, unsorted ev
   assert.equal(affects(r([{ introduced: '0' }, { last_affected: '1.2.3' }], 'ECOSYSTEM'), 'p', '1.2.4'), false)
   assert.equal(affects(r([{ introduced: '1.0.0' }], 'GIT'), 'p', '1.0.0'), false)
 })
+
+test('checkLockfile: an object without packages or dependencies is not a lockfile; an empty yarn.lock is', () => {
+  assert.equal(checkLockfile('package-lock.json', '{}', all), null)
+  assert.equal(checkLockfile('package-lock.json', '[1]', all), null)
+  assert.deepEqual(checkLockfile('yarn.lock', '# yarn lockfile v1\n\n', all), [])
+})

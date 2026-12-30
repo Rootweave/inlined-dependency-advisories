@@ -10,6 +10,7 @@ const USAGE = `usage: inlined-dependency-advisories check LOCKFILE... [--json]
        inlined-dependency-advisories info
 check: the packages pinned in package-lock.json, npm-shrinkwrap.json, pnpm-lock.yaml, yarn.lock or bun.lock that
        inline a vulnerable copy of another package (exit status 1 if any, 2 on errors).
+advisories: the records for one release (exit status 1 if any).
 export: adds the records to osv-scanner's offline npm database in DIR (to an existing all.zip, else to OSV's
        downloaded); then OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=DIR osv-scanner scan --offline-vulnerabilities ...`
 

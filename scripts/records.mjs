@@ -20,7 +20,10 @@ export const cmp = (a, b) => { const pa = a.split('.').map(Number); const pb = b
  */
 export function recordsFromIndex (rows, advisories, now, presence = new Map(), firstAffected = {}) {
   const byPkg = new Map()
-  for (const r of rows.filter((x) => !x.error)) { const list = byPkg.get(r.name) ?? []; list.push(r); byPkg.set(r.name, list) }
+  // One row per release (the last one written wins; rows with errors are not evidence).
+  const latest = new Map()
+  for (const r of rows) if (!r.error) latest.set(`${r.name}@${r.version}`, r)
+  for (const r of latest.values()) { const list = byPkg.get(r.name) ?? []; list.push(r); byPkg.set(r.name, list) }
   for (const list of byPkg.values()) list.sort((a, b) => cmp(a.version, b.version))
   const out = []
   for (const [pkg, releases] of byPkg) {
@@ -76,7 +79,9 @@ export function recordsFromIndex (rows, advisories, now, presence = new Map(), f
       const fixed = fixedAll.length > 0 ? { version: fixedAll.join(', ') } : undefined
       const id = `x_IDA-${createHash('sha256').update(`${pkg}\u0000${e.inlined}\u0000${e.advisory}`).digest('hex').slice(0, 12)}`
       const inlinedVersions = [...new Set([...e.releases.values()].flatMap((s) => [...s]))].sort(cmp)
-      const shares = [...e.releases].flatMap(([rv, vs]) => [...vs].map((v) => [`${rv}>${v}`, presence.get(`${pkg}@${rv}>${e.inlined}@${v}`)])).filter(([, p]) => p !== undefined)
+      const pairs = [...e.releases].flatMap(([rv, vs]) => [...vs].map((v) => [`${rv}>${v}`, presence.get(`${pkg}@${rv}>${e.inlined}@${v}`)]))
+      const presenceUnknown = pairs.some(([, p]) => p === null)
+      const shares = pairs.filter(([, p]) => p !== undefined && p !== null)
       const full = (p) => p.total < 20 || p.share >= 0.3 || (p.matched >= 50 && p.share >= 0.15)
       const partial = shares.length > 0 && shares.every(([, p]) => !full(p))
       const standaloneOnly = e.loaded !== true
@@ -98,6 +103,7 @@ export function recordsFromIndex (rows, advisories, now, presence = new Map(), f
             examined: releases.map((r) => r.version),
             lines: perLine,
             ...(shares.length > 0 ? { presence: Object.fromEntries(shares.map(([k, p]) => [k, { share: Math.round(p.share * 1000) / 1000, matched: p.matched, total: p.total }])) } : {}),
+            ...(presenceUnknown ? { presence_unknown: true } : {}),
             ...(standaloneOnly ? { standalone_only: true, standalone_note: `The copies are only in standalone builds (.min.js, UMD, IIFE) that ${pkg}'s entry points do not load; they matter where those files are served or loaded directly.` } : {}),
             ...(partial ? { partial: true, partial_note: `At most ${Math.round((maxShare ?? 0) * 100)}% of the inlined version's code fingerprints are found in these releases: the vulnerable code may not be included.` } : {}),
             evidence: Object.fromEntries(releases.filter((r) => e.releases.has(r.version)).map((r) => [r.version, r.inlined.filter((i) => i.name === e.inlined && i.version).map((i) => i.how.join('+'))]))

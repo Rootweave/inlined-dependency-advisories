@@ -4,9 +4,9 @@
 
 - `data/records.json`: the OSV records (schema 1.6, ids `x_IDA-<12 hex>`), one per (bundling package, inlined
   package, advisory), ranges per release line (major.minor).
-- `data/index.json`: per bundling package and release, the inlined packages and versions (or candidates) and how they
-  were recognized - the index the records are derived from, also useful on its own (inlined-dependency-audit can use
-  it for lockfile-only scans).
+- Planned, not shipped yet: the index (`data/index.jsonl` in the repository: per bundling package and release, the
+  inlined packages and versions or candidates, and how they were recognized), for inlined-dependency-audit's
+  lockfile-only scans.
 - `data/info.json`: build date, OSV query date, packages and releases covered, tool versions.
 - A small API and CLI with no runtime dependencies:
   - `advisoriesFor(name, version)`: the records that affect a release of a bundling package (SEMVER ranges per line,
@@ -18,13 +18,17 @@
 
 ## Build (daily workflow in this repository)
 
-1. New releases: for each package in `scripts/bundlers.txt`, index the releases not yet in `data/index.jsonl` (the
-   newest 30 of each line set; build-index skips indexed ones).
-2. Bundling packages: refreshed weekly from the most depended-upon npm packages (scan their latest release; add those
-   that inline anything).
-3. First affected releases per line (first-affected.mjs, resumable), records (build-records.mjs: OSV querybatch,
-   presence by fingerprints), schema validation of every record, commit of `data/`.
-4. Release of a dated version when records change (release.yml template; the release service publishes).
+Built (.github/workflows/data.yml, daily 04:40 UTC):
+1. New releases: for each package in `scripts/bundlers-top500.txt`, the newest 30 releases not yet in
+   `data/index.jsonl` (rows with errors are retried).
+2. First affected releases per line (first-affected.mjs; results reused while their anchor release is unchanged),
+   records (build-records.mjs: OSV querybatch, presence by fingerprints, stable timestamps), validation of every
+   record against the OSV schema (pinned schema commit), tests.
+3. The build job has a read-only token and no stored credentials (it parses untrusted tarballs); a second job commits
+   `data/` with the write token, rebasing on concurrent pushes.
+
+Planned: refreshing the list of bundling packages from the most depended-upon npm packages (weekly), and releases of
+the npm package when records change.
 
 The builder uses inlined-dependency-audit's detection (pinned devDependency once that package is on npm; until then a
 sibling checkout locally).
