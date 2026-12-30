@@ -77,3 +77,6 @@ First affected releases (scripts/first-affected.mjs, 2026-12-30): galloping back
 lockfile at its commit, nothing named in its files) stops the search with the last verified answer. Early results:
 vite's inlined shell-quote first affected in 8.0.0 (bounded), prettier's js-yaml in 3.0.0 (bounded); vite's
 postcss-selector-parser and cross-spawn back to at least 7.0.6, storybook's react-router to at least 10.2.8.
+With the search over all 99 open records: 40 bounded (the release before `introduced` is unaffected or the copy is
+absent), 59 still open (a release that cannot be told stopped the search). Records after it: 138 (26 partial), all
+valid against the OSV schema.
