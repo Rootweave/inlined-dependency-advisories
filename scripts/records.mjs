@@ -84,6 +84,8 @@ export function recordsFromIndex (rows, advisories, now, presence = new Map(), f
       const shares = pairs.filter(([, p]) => p !== undefined && p !== null)
       const full = (p) => p.total < 20 || p.share >= 0.3 || (p.matched >= 50 && p.share >= 0.15)
       const partial = shares.length > 0 && shares.every(([, p]) => !full(p))
+      // Releases whose copy shows little of the inlined version's code (others may hold a full copy).
+      const partialReleases = [...new Set(shares.filter(([, p]) => !full(p)).map(([k]) => k.split('>')[0]))].sort(cmp)
       const standaloneOnly = e.loaded !== true
       const maxShare = shares.length > 0 ? Math.max(...shares.map(([, p]) => p.share)) : null
       const record = {
@@ -92,7 +94,7 @@ export function recordsFromIndex (rows, advisories, now, presence = new Map(), f
         modified: now,
         published: now,
         related: [e.advisory],
-        summary: `${pkg} includes ${partial ? 'part of the code' : 'code'} from ${e.inlined} ${inlinedVersions.join(', ')}${standaloneOnly ? ' (only in standalone builds)' : ''}, affected by ${e.advisory}`,
+        summary: `${pkg} includes ${partial ? 'part of the code' : partialReleases.length > 0 ? 'code (in some releases only part of it)' : 'code'} from ${e.inlined} ${inlinedVersions.join(', ')}${standaloneOnly ? ' (only in standalone builds)' : ''}, affected by ${e.advisory}`,
         details: `Releases of the npm package ${pkg} include code from ${e.inlined} (${inlinedVersions.join(', ')}) in their own files (bundled; possibly only the parts ${pkg} uses), without declaring it as a dependency, so lockfile-based scanners do not report ${e.advisory} for projects that install ${pkg}. ${fixed ? `${pkg} ${fixed.version} is the first examined release whose copy is not affected.` : `No examined release of ${pkg} ships a copy that is not affected.`} An affected version range of the inlined package does not mean that ${pkg} uses the vulnerable code in an exploitable way.`,
         affected: [{
           package: { ecosystem: 'npm', name: pkg, purl: `pkg:npm/${pkg.replace(/^@/, '%40')}` },
@@ -105,6 +107,7 @@ export function recordsFromIndex (rows, advisories, now, presence = new Map(), f
             ...(shares.length > 0 ? { presence: Object.fromEntries(shares.map(([k, p]) => [k, { share: Math.round(p.share * 1000) / 1000, matched: p.matched, total: p.total }])) } : {}),
             ...(presenceUnknown ? { presence_unknown: true } : {}),
             ...(standaloneOnly ? { standalone_only: true, standalone_note: `The copies are only in standalone builds (.min.js, UMD, IIFE) that ${pkg}'s entry points do not load; they matter where those files are served or loaded directly.` } : {}),
+            ...(!partial && partialReleases.length > 0 ? { partial_releases: partialReleases } : {}),
             ...(partial ? { partial: true, partial_note: `At most ${Math.round((maxShare ?? 0) * 100)}% of the inlined version's code fingerprints are found in these releases: the vulnerable code may not be included.` } : {}),
             evidence: Object.fromEntries(releases.filter((r) => e.releases.has(r.version)).map((r) => [r.version, r.inlined.filter((i) => i.name === e.inlined && i.version).map((i) => i.how.join('+'))]))
           }

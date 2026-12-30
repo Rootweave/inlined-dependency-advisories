@@ -3,7 +3,7 @@ name: data
 # Daily: indexes new releases of the bundling packages (scripts/bundlers.txt; newest 30 and most-downloaded), searches first affected releases
 # for new or re-anchored record lines, rebuilds the records (data/records.json, data/info.json), validates them against
 # the OSV schema, and commits data/ when it changed.
-# The detection comes from inlined-dependency-audit, checked out at a pinned commit (its v0.1.0 tag) next to this
+# The detection comes from inlined-dependency-audit, checked out at a pinned commit next to this
 # repository (the scripts import it from ../../inlined-dependency-audit/dist).
 # Two jobs: "build" parses untrusted npm tarballs with a read-only token and no stored credentials; "commit" only
 # writes the resulting data/ files back (with the write token), rebasing on concurrent pushes.
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: Rootweave/inlined-dependency-audit
-          ref: 15a65f2b7c7a7dfc093b2b26498c8f08cf25eced  # v0.1.0
+          ref: af82f127b763d4835aad50d5adf7020181162d64  # main after v0.1.0: docs/ and demos not searched
           path: inlined-dependency-audit
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0

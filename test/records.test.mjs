@@ -74,3 +74,12 @@ test('records: copies only in standalone builds are marked', () => {
   assert.equal(rec.affected[0].database_specific.standalone_only, true)
   assert.match(rec.summary, /only in standalone builds/)
 })
+
+test('records: releases with partial copies are listed when others are full', () => {
+  const adv = new Map([['ws@8.0.0', ['GHSA-ws']], ['ws@8.17.1', []]])
+  const presence = new Map([['host@1.0.0>ws@8.0.0', { share: 0.9, matched: 90, total: 100 }], ['host@1.0.1>ws@8.0.0', { share: 0.02, matched: 2, total: 100 }]])
+  const [rec] = recordsFromIndex(rows.filter((r) => r.name === 'host'), adv, 'x', presence)
+  assert.deepEqual(rec.affected[0].database_specific.partial_releases, ['1.0.1'])
+  assert.equal(rec.affected[0].database_specific.partial, undefined)
+  assert.match(rec.summary, /in some releases only part of it/)
+})
