@@ -51,29 +51,40 @@ export function recordsFromIndex (rows, advisories, now, presence = new Map(), f
       // time): the first affected release (the first examined one, or an earlier one found by first-affected.mjs), and
       // the first examined release after the line's last affected one whose copy of X is exact and not affected by A,
       // or that names inlined packages but not X.
-      const isFixed = (r) => {
+      // Each examined release: 'A' affected (an exact copy in A's range), 'F' fixed (exact copies, none in the range, or no
+      // copy while the release names other inlined packages), 'U' unknown (a copy without an exact version, or nothing
+      // named at all) - never claimed either way.
+      const classify = (r) => {
+        if (e.releases.has(r.version)) return 'A'
         const copies = r.inlined.filter((i) => i.name === e.inlined)
-        if (copies.length === 0) return r.inlined.length > 0
-        return copies.every((i) => i.version && !(advisories.get(`${i.name}@${i.version}`) ?? []).includes(e.advisory))
+        if (copies.length === 0) return r.inlined.length > 0 ? 'F' : 'U'
+        if (copies.some((i) => !i.version)) return 'U'
+        return copies.some((i) => (advisories.get(`${i.name}@${i.version}`) ?? []).includes(e.advisory)) ? 'A' : 'F'
       }
       const lines = [...new Set(affectedVersions.map(lineOf))].sort((a, b) => cmp(`${a}.0`, `${b}.0`))
-      // One SEMVER range per line (the OSV schema does not allow "fixed" and "last_affected" in one range).
+      // Per release line, the examined releases in order, cut into runs of affected ones: a run ends with "fixed" at the
+      // next fixed release, else with "last_affected" at its last affected release (an unknown release, the end of the
+      // examined releases). One SEMVER range per run (the OSV schema does not allow "fixed" and "last_affected" in one
+      // range). The line's first run may start earlier, at a first affected release found by first-affected.mjs.
       const ranges = []
       const perLine = {}
       for (const L of lines) {
-        const inLine = affectedVersions.filter((v) => lineOf(v) === L)
-        const lastL = inLine[inLine.length - 1]
-        const first = firstAffected[`${pkg}\u0000${e.inlined}\u0000${e.advisory}\u0000${L}`] ?? (L === lineOf(affectedVersions[0]) ? firstAffected[`${pkg}\u0000${e.inlined}\u0000${e.advisory}`] : undefined)
-        const introduced = first !== undefined && lineOf(first.introduced) === L && cmp(first.introduced, inLine[0]) < 0 ? first.introduced : inLine[0]
-        const fixedL = releases.find((r) => lineOf(r.version) === L && cmp(r.version, lastL) > 0 && isFixed(r))
-        const events = [{ introduced }]
-        if (fixedL) events.push({ fixed: fixedL.version })
-        // A line without a fixed release: affected up to its last examined affected release, also the newest line - no
-        // claim for releases nobody examined (later patches, pre-releases such as canaries, later lines); the daily
-        // build adds new releases as they are indexed.
-        else events.push({ last_affected: lastL })
-        ranges.push({ type: 'SEMVER', events })
-        perLine[L] = { introduced, ...(fixedL ? { fixed: fixedL.version } : {}), ...(first !== undefined ? { first_affected: first } : {}) }
+        const inLine = releases.filter((r) => lineOf(r.version) === L)
+        const first = firstAffected[`${pkg}\u0000${e.inlined}\u0000${e.advisory}\u0000${L}`]
+        const runs = []
+        let run = null
+        for (const r of inLine) {
+          const k = classify(r)
+          if (k === 'A') { if (run === null) { run = { introduced: r.version, last: r.version }; runs.push(run) } else run.last = r.version; continue }
+          if (run !== null && k === 'F') run.fixed = r.version
+          run = null
+        }
+        if (runs.length === 0) continue
+        const firstRun = runs[0]
+        // The search started at the line's first examined release; it applies only if that release opens the first run.
+        if (first !== undefined && lineOf(first.introduced) === L && inLine[0]?.version === firstRun.introduced && cmp(first.introduced, firstRun.introduced) < 0) firstRun.introduced = first.introduced
+        for (const x of runs) ranges.push({ type: 'SEMVER', events: [{ introduced: x.introduced }, x.fixed !== undefined ? { fixed: x.fixed } : { last_affected: x.last }] })
+        perLine[L] = { runs: runs.map((x) => ({ introduced: x.introduced, ...(x.fixed !== undefined ? { fixed: x.fixed } : { last_affected: x.last }) })), ...(first !== undefined ? { first_affected: first } : {}) }
       }
       const fixedAll = ranges.flatMap((r) => r.events).filter((x) => x.fixed !== undefined).map((x) => x.fixed)
       const fixed = fixedAll.length > 0 ? { version: fixedAll.join(', ') } : undefined
@@ -87,6 +98,8 @@ export function recordsFromIndex (rows, advisories, now, presence = new Map(), f
       // Releases whose copy shows little of the inlined version's code (others may hold a full copy).
       const partialReleases = [...new Set(shares.filter(([, p]) => !full(p)).map(([k]) => k.split('>')[0]))].sort(cmp)
       const standaloneOnly = e.loaded !== true
+      // Fewer than 20 fingerprints: presence cannot be judged (such copies are not called partial, and the record says so).
+      const tooSmall = shares.length > 0 && shares.every(([, p]) => p.total < 20)
       const maxShare = shares.length > 0 ? Math.max(...shares.map(([, p]) => p.share)) : null
       const record = {
         schema_version: '1.6.0',
@@ -106,6 +119,7 @@ export function recordsFromIndex (rows, advisories, now, presence = new Map(), f
             lines: perLine,
             ...(shares.length > 0 ? { presence: Object.fromEntries(shares.map(([k, p]) => [k, { share: Math.round(p.share * 1000) / 1000, matched: p.matched, total: p.total }])) } : {}),
             ...(presenceUnknown ? { presence_unknown: true } : {}),
+            ...(tooSmall ? { presence_too_small: true } : {}),
             ...(standaloneOnly ? { standalone_only: true, standalone_note: `The copies are only in standalone builds (.min.js, UMD, IIFE) that ${pkg}'s entry points do not load; they matter where those files are served or loaded directly.` } : {}),
             ...(!partial && partialReleases.length > 0 ? { partial_releases: partialReleases } : {}),
             ...(partial ? { partial: true, partial_note: `At most ${Math.round((maxShare ?? 0) * 100)}% of the inlined version's code fingerprints are found in these releases: the vulnerable code may not be included.` } : {}),

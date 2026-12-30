@@ -56,22 +56,46 @@ export const EMPTY_ZIP: Uint8Array = Buffer.from([0x50, 0x4b, 0x05, 0x06, ...new
 export function appendToZip (input: Uint8Array, add: Array<{ name: string, data: Uint8Array }>, exclude?: (name: string) => boolean): Uint8Array {
   const zip = Buffer.from(input.buffer, input.byteOffset, input.byteLength)
   const { entries: entriesBefore, cdSize, cdOffset } = findEnd(zip)
-  const local: Buffer[] = [zip.subarray(0, cdOffset)]
+  let local: Buffer[] = [zip.subarray(0, cdOffset)]
   const central: Buffer[] = []
   let entries = entriesBefore
+  let offset = cdOffset
   if (exclude === undefined) central.push(zip.subarray(cdOffset, cdOffset + cdSize))
   else {
-    entries = 0
+    // Kept entries are copied (local record and data) to new offsets, so dropped ones leave no bytes behind; an entry
+    // with ZIP64 offsets or sizes makes it keep the old bytes instead (the archive then only grows).
+    const kept: Array<{ cd: Buffer, local: Buffer }> = []
+    let compact = true
     let p = cdOffset
     for (let k = 0; k < entriesBefore; k++) {
       if (zip.readUInt32LE(p) !== 0x02014b50) throw new Error('bad central directory')
-      const len = 46 + zip.readUInt16LE(p + 28) + zip.readUInt16LE(p + 30) + zip.readUInt16LE(p + 32)
-      const name = zip.subarray(p + 46, p + 46 + zip.readUInt16LE(p + 28)).toString('utf8')
-      if (!exclude(name)) { central.push(zip.subarray(p, p + len)); entries++ }
+      const nameLen = zip.readUInt16LE(p + 28)
+      const len = 46 + nameLen + zip.readUInt16LE(p + 30) + zip.readUInt16LE(p + 32)
+      const name = zip.subarray(p + 46, p + 46 + nameLen).toString('utf8')
+      const cd = zip.subarray(p, p + len)
       p += len
+      if (exclude(name)) continue
+      const lo = cd.readUInt32LE(42)
+      const csize = cd.readUInt32LE(20)
+      if (lo === 0xffffffff || csize === 0xffffffff || zip.readUInt32LE(lo) !== 0x04034b50) { compact = false; kept.push({ cd, local: Buffer.alloc(0) }); continue }
+      let end = lo + 30 + zip.readUInt16LE(lo + 26) + zip.readUInt16LE(lo + 28) + csize
+      // A data descriptor after the data (general purpose flag bit 3): 12 or 16 bytes (with its optional signature).
+      if ((zip.readUInt16LE(lo + 6) & 0x08) !== 0) end += zip.readUInt32LE(end) === 0x08074b50 ? 16 : 12
+      kept.push({ cd, local: zip.subarray(lo, end) })
     }
+    entries = kept.length
+    if (compact) {
+      local = []
+      offset = 0
+      for (const e of kept) {
+        const cd = Buffer.from(e.cd)
+        cd.writeUInt32LE(offset, 42)
+        local.push(e.local)
+        central.push(cd)
+        offset += e.local.length
+      }
+    } else for (const e of kept) central.push(e.cd)
   }
-  let offset = cdOffset
   // 1980-01-01 00:00 (DOS time): reproducible archives.
   const time = 0
   const date = (0 << 9) | (1 << 5) | 1

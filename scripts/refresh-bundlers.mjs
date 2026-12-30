@@ -27,6 +27,8 @@ await Promise.all(Array.from({ length: 6 }, async () => {
     try {
       const doc = await registryDoc(name)
       const latest = doc['dist-tags']?.latest
+      // Packages that publish only pre-releases are not indexed (build-index skips pre-releases).
+      if (typeof latest !== 'string' || latest.includes('-')) continue
       const meta = latest ? doc.versions?.[latest] : undefined
       const tgz = meta ? await bytes(meta.dist.tarball) : null
       if (!tgz) continue

@@ -26,7 +26,6 @@
 @storybook/testing-library
 @stylistic/eslint-plugin
 @testing-library/dom
-@typescript/native-preview
 @vitejs/plugin-vue
 @vitest/browser
 @vue/test-utils

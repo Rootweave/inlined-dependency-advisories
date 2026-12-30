@@ -78,6 +78,6 @@ if (process.argv.includes('--package-data')) {
 // Records whose first affected release is the earliest examined one: older releases may be affected too (index them
 // with build-index --older).
 // A line is open when no search found an unaffected release (or the line's start) before its first affected one.
-const open = records.filter((r) => Object.values(r.affected[0].database_specific.lines).some((l) => l.first_affected?.bounded !== true && l.introduced === r.affected[0].database_specific.examined.find((v) => v.split('.').slice(0, 2).join('.') === l.introduced.split('.').slice(0, 2).join('.'))))
+const open = records.filter((r) => Object.values(r.affected[0].database_specific.lines).some((l) => l.first_affected?.bounded !== true && l.runs[0].introduced === r.affected[0].database_specific.examined.find((v) => v.split('.').slice(0, 2).join('.') === l.runs[0].introduced.split('.').slice(0, 2).join('.'))))
 const unbounded = records.filter((r) => Object.values(r.affected[0].database_specific.lines).some((l) => l.first_affected !== undefined && l.first_affected.bounded !== true))
 console.log(`${records.length} records (${records.filter((r) => r.affected[0].database_specific.partial).length} partial) from ${rows.length} releases; ${open.length} with a line not searched yet, ${unbounded.length} with a search that stopped early (packages: ${[...new Set([...open, ...unbounded].map((r) => r.affected[0].package.name))].join(', ')})`)

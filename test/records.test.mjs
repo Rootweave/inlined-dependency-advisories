@@ -46,10 +46,10 @@ test('records: a first affected release found earlier in the same line sets intr
     { name: 'h2', version: '2.5.4', inlined: [{ name: 'ws', version: '8.17.1', how: ['versioned-path'] }] }
   ]
   const adv = new Map([['ws@8.0.0', ['GHSA-ws']], ['ws@8.17.1', []]])
-  const first = { 'h2\u0000ws\u0000GHSA-ws': { introduced: '2.5.1', bounded: true, checked: ['2.5.0:false', '2.5.1:true'] } }
+  const first = { 'h2\u0000ws\u0000GHSA-ws\u00002.5': { introduced: '2.5.1', bounded: true, checked: ['2.5.0:false', '2.5.1:true'] } }
   const [rec] = recordsFromIndex(r2, adv, 'x', new Map(), first)
   assert.deepEqual(rec.affected[0].ranges[0].events, [{ introduced: '2.5.1' }, { fixed: '2.5.4' }])
-  const other = { 'h2\u0000ws\u0000GHSA-ws': { introduced: '2.4.9', bounded: true, checked: [] } }
+  const other = { 'h2\u0000ws\u0000GHSA-ws\u00002.5': { introduced: '2.4.9', bounded: true, checked: [] } }
   assert.deepEqual(recordsFromIndex(r2, adv, 'x', new Map(), other)[0].affected[0].ranges[0].events, [{ introduced: '2.5.3' }, { fixed: '2.5.4' }])
 })
 
@@ -82,4 +82,23 @@ test('records: releases with partial copies are listed when others are full', ()
   assert.deepEqual(rec.affected[0].database_specific.partial_releases, ['1.0.1'])
   assert.equal(rec.affected[0].database_specific.partial, undefined)
   assert.match(rec.summary, /in some releases only part of it/)
+})
+
+test('records: an examined release in the middle of a line without the copy splits the range; unknown releases are not claimed', () => {
+  const t = (v, inl) => ({ name: 't', version: v, inlined: inl })
+  const pm = (v) => [{ name: 'picomatch', version: v, how: ['versioned-path'] }]
+  const r6 = [
+    t('8.2.0', pm('4.0.2')),
+    t('8.2.1', [{ name: 'other', version: '1.0.0', how: ['versioned-path'] }]), // requires picomatch externally
+    t('8.2.2', pm('4.0.2')),
+    t('8.2.3', [{ name: 'picomatch', version: null, candidates: ['4.0.2', '4.0.3'], how: ['bundler-comment'] }]),
+    t('8.2.4', pm('4.0.2'))
+  ]
+  const adv = new Map([['picomatch@4.0.2', ['GHSA-pm']]])
+  const [rec] = recordsFromIndex(r6, adv, 'x')
+  assert.deepEqual(rec.affected[0].ranges.map((r) => r.events), [
+    [{ introduced: '8.2.0' }, { fixed: '8.2.1' }],
+    [{ introduced: '8.2.2' }, { last_affected: '8.2.2' }],
+    [{ introduced: '8.2.4' }, { last_affected: '8.2.4' }]
+  ])
 })

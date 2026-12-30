@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: Rootweave/inlined-dependency-audit
-          ref: af82f127b763d4835aad50d5adf7020181162d64  # main after v0.1.0: docs/ and demos not searched
+          ref: 2d35c92dcfa03c553d0d8df6a4cace22a6e4c3ca  # main after v0.1.0: docs/demos skipped, scanner-based fingerprints
           path: inlined-dependency-audit
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
@@ -83,11 +83,22 @@ jobs:
         with:
           name: data
           path: data
+      - name: Validate the records again (the artifact is the build job's output)
+        run: |
+          pip install --quiet jsonschema==4.23.0
+          curl -sSfL -o "$RUNNER_TEMP/osv-schema.json" https://raw.githubusercontent.com/ossf/osv-schema/40c23c7f09b7e4cac8ab46f7e451e232e2bd7beb/validation/schema.json
+          python3 -I scripts/validate.py "$RUNNER_TEMP/osv-schema.json" data/records.json
       - name: Commit the data if it changed
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/index.jsonl data/first-affected.json data/records.json data/info.json
           if git diff --cached --quiet -- data/records.json data/index.jsonl data/first-affected.json; then echo "data unchanged"; exit 0; fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Data: $(date -u +%Y-%m-%d)"
+          git commit -m "Data: $(date -u +%Y-%m-%d)"
           # Pushes to main during the build: rebase on them (data/ is written only by this workflow).
-          for i in 1 2 3; do git pull --rebase --quiet origin main && git push --quiet origin HEAD:main && exit 0; sleep 10; done
+          for i in 1 2 3; do
+            if git pull --rebase --quiet origin main && git push --quiet origin HEAD:main; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep 10
+          done
           exit 1
