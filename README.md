@@ -33,7 +33,9 @@ if a pinned package has records, 2 on errors. `export` appends the records to
 `DIR/osv-scalibr/npm/all.zip` if it exists (osv-scanner's own download, or
 cve-package-advisories' export), else to OSV's npm database downloaded; then
 `OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=DIR osv-scanner scan
---offline-vulnerabilities ...` reports them. In JavaScript:
+--offline-vulnerabilities ...` reports them (checked with osv-scanner 2 on
+2026-12-30: the same records as `advisories` for next, prettier, storybook
+and vite). In JavaScript:
 `advisoriesFor(name, version)`, `checkLockfile(fileName, text)`.
 
 ## The records

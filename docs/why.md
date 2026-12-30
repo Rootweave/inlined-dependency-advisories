@@ -107,3 +107,8 @@ A lockfile with next 16.5.3, vite 8.4.6, storybook 11.1.2 and prettier 3.10.3: `
 vulnerabilities, `check` reports all four. Sample check (20 of 61 distinct release/copy pairs, by id): 15 confirmed by
 fingerprints (share 0.47-1.00); the 5 not confirmed (share 0.016-0.184) are exactly records marked partial. So the
 non-partial records of the sample are all confirmed by the independent method.
+osv-scanner end to end (2026-12-30): `export --osv-scanner DIR` (OSV's npm all.zip, 235,059 entries, plus the 140
+records), then `OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=DIR osv-scanner scan source --offline-vulnerabilities -L
+package-lock.json` on the lockfile above: it reports next 16.5.3 (22 records), prettier 3.10.3 (5), storybook 11.1.2
+(31), vite 8.4.6 (1) - the same counts as this package's own `advisories` command, so osv-scanner reads the per-line
+ranges and the x_ ids as intended.
