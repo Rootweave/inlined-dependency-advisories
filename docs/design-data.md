@@ -20,8 +20,10 @@
 ## Build (daily workflow in this repository)
 
 Built (.github/workflows/data.yml, daily 04:40 UTC):
-1. New releases: for each package in `scripts/bundlers-top500.txt`, the newest 30 releases not yet in
-   `data/index.jsonl` (rows with errors are retried).
+1. New releases: for each package in `scripts/bundlers.txt` (scripts/refresh-bundlers.mjs: of the 2,000 packages
+   with the most dependents, those whose latest release inlines anything and that have 10,000+ downloads a week; 94 on
+   2026-12-30), the newest 30 releases and the most-downloaded ones (90% of last week's downloads, at most 40), when
+   not yet in `data/index.jsonl` (rows with errors are retried).
 2. First affected releases per line (first-affected.mjs; results reused while their anchor release is unchanged),
    records (build-records.mjs: OSV querybatch, presence by fingerprints, stable timestamps), validation of every
    record against the OSV schema (pinned schema commit), tests.

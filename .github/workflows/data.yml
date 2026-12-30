@@ -1,6 +1,6 @@
 name: data
 
-# Daily: indexes new releases of the bundling packages (scripts/bundlers-top500.txt), searches first affected releases
+# Daily: indexes new releases of the bundling packages (scripts/bundlers.txt; newest 30 and most-downloaded), searches first affected releases
 # for new or re-anchored record lines, rebuilds the records (data/records.json, data/info.json), validates them against
 # the OSV schema, and commits data/ when it changed.
 # The detection comes from inlined-dependency-audit, checked out at a pinned commit (its v0.1.0 tag) next to this
@@ -50,7 +50,7 @@ jobs:
         working-directory: inlined-dependency-advisories
         run: |
           npm ci --ignore-scripts && npm run build
-          node scripts/build-index.mjs scripts/bundlers-top500.txt 30 data/index.jsonl
+          node scripts/build-index.mjs scripts/bundlers.txt 30 data/index.jsonl --popular
           node scripts/build-records.mjs data/index.jsonl ../work/draft --no-presence
           node scripts/first-affected.mjs ../work/draft data/first-affected.json
           node scripts/build-records.mjs data/index.jsonl ../work/records --package-data
