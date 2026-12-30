@@ -24,4 +24,7 @@ for (let k = 0; k < pairs.length; k += 500) {
 mkdirSync(outDir, { recursive: true })
 const records = recordsFromIndex(rows, advisories, new Date().toISOString().replace(/\.\d+Z$/, 'Z'))
 for (const r of records) writeFileSync(join(outDir, `${r.id}.json`), JSON.stringify(r, null, 1) + '\n')
-console.log(`${records.length} records from ${rows.length} releases`)
+// Records whose first affected release is the earliest examined one: older releases may be affected too (index them
+// with build-index --older).
+const open = records.filter((r) => r.affected[0].versions[0] === r.affected[0].database_specific.examined[0])
+console.log(`${records.length} records from ${rows.length} releases; ${open.length} with the earliest examined release affected (packages: ${[...new Set(open.map((r) => r.affected[0].package.name))].join(', ')})`)
