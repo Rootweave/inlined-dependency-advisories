@@ -1,6 +1,6 @@
 # Why: advisories for npm packages that inline vulnerable packages
 
-Status: started 2026-12-30 (not released).
+Status: released as 0.1.0 on 2026-12-30.
 
 ## Who needs it, and how I know
 

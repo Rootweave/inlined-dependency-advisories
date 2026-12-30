@@ -1,6 +1,10 @@
 # inlined-dependency-advisories
 
-**Not released yet.** Work in progress; nothing is published on npm.
+Version 0.1.0, the first release: the record format and the API may still
+change. The first version of an npm package under the `@rootweave` scope is
+published after a one-time approval; until it is on npm, run it from a
+checkout (below). The data is rebuilt daily in this repository; new package
+versions carry it to npm.
 
 Advisories for npm packages that inline a vulnerable copy of another npm
 package into their own files. `vite` 8.4.6 ships postcss-selector-parser
@@ -18,14 +22,16 @@ package ("storybook 11.1.2 is affected through its inlined launch-editor
 scanners that read lockfiles see them without new code, and a lockfile can
 be checked before anything is installed.
 
-## Usage (on `main`; not on npm yet)
+## Usage
 
 ```
-npm ci && npm run build
-node dist/cli.js check package-lock.json           # pinned packages that inline vulnerable copies
-node dist/cli.js advisories storybook@11.1.2       # records for one release
-node dist/cli.js export --osv-scanner DIR          # add the records to osv-scanner's offline npm database
+npx @rootweave/inlined-dependency-advisories check package-lock.json      # pinned packages that inline vulnerable copies
+npx @rootweave/inlined-dependency-advisories advisories storybook@11.1.2  # records for one release
+npx @rootweave/inlined-dependency-advisories export --osv-scanner DIR     # add the records to osv-scanner's offline npm database
 ```
+
+From a checkout: `npm ci && npm run build`, then `node dist/cli.js`. Node.js
+22 or later; no runtime dependencies.
 
 `check` reads package-lock.json, npm-shrinkwrap.json, pnpm-lock.yaml, yarn.lock
 and bun.lock (all pinned packages, development ones included); exit status 1
