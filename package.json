@@ -1,0 +1,15 @@
+{
+  "name": "@rootweave/inlined-dependency-advisories",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Advisories for npm packages that inline vulnerable copies of other npm packages (not released yet)",
+  "license": "MIT",
+  "author": "Rootweave",
+  "repository": { "type": "git", "url": "git+https://github.com/Rootweave/inlined-dependency-advisories.git" },
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node -e \"\"",
+    "test": "node --test test/*.test.mjs"
+  }
+}
