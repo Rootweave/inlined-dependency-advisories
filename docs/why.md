@@ -1,0 +1,44 @@
+# Why: advisories for npm packages that inline vulnerable packages
+
+Status: started 2026-12-30 (not released).
+
+## Who needs it, and how I know
+
+Every project that installs a package which bundles its dependencies. Measured on 2026-12-30 with
+inlined-dependency-audit on the latest release of the 500 npm packages with the most dependent packages: 33 inline
+other npm packages (993 inlined packages), and 8 inline versions with OSV advisories - storybook, @storybook/addon-docs,
+@storybook/react, next, playwright, prettier, vite, rollup-plugin-typescript2
+(inlined-dependency-audit/docs/measurements/tool-top500-2026-12-30.jsonl). Lockfile scanners report none of these:
+the advisories are filed under the inlined package, which is not in the lockfile.
+
+inlined-dependency-audit needs the installed files and fetches tarballs of several releases to say what to update
+to. Many checks run on lockfiles only (dependency review on pull requests, Renovate-style bots, osv-scanner in CI
+before install, SBOM pipelines), and they cannot scan files.
+
+## What exists today
+
+- GitHub advisory database / OSV: advisories under the bundling package exist only when its maintainers publish one
+  (Pillow did for its bundled libwebp in 2023). For inlined npm packages, none of the 8 cases above has one (checked
+  in OSV by package name on 2026-12-30).
+- Retire.js: signatures of front-end libraries in files; no lockfile-level data.
+- Commercial SCA (Socket, Snyk): proprietary; not consumable by open scanners.
+- inlined-dependency-audit (Rootweave): needs installed files.
+
+## Advantage
+
+Open data in OSV format under the package that users actually install, with affected and fixed versions of the
+bundling package (derived release by release, not guessed), consumable by osv-scanner (offline database
+directory), by cve-package-advisories' consumers, and by inlined-dependency-audit for lockfile-only scans.
+
+## Plan
+
+1. Index: for each npm package that inlines others (found by scanning the latest releases of the most depended-upon
+   packages), the inlined packages and versions of each release (the last N releases, then new ones daily), built
+   with inlined-dependency-audit's detection (exact sources, upstream lockfile, module comparison) - see
+   inlined-dependency-audit/docs/design-index.md.
+2. Records: per (bundling package, inlined package, advisory): affected = the bundling package's releases whose
+   copy is affected, fixed = the first release whose copy is not; OSV schema, an id scheme of our own, aliases to the
+   inlined package's advisory, database_specific with the evidence (files, method) so that each record is checkable.
+3. Precision: records built from exact sources only at first (versions stated in files or single in the lockfile);
+   candidates and fingerprint results excluded or marked; a hand check of a sample before release.
+4. Distribution: an npm data package (dated versions) plus OSV JSON files in the repository; daily workflow.
