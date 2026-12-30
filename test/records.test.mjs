@@ -25,3 +25,9 @@ test('records: affected releases, first fixed release, candidates ignored, OSV s
   // Stable ids: the same input gives the same ids.
   assert.deepEqual(recordsFromIndex(rows, advisories, 'x').map((r) => r.id).sort(), recs.map((r) => r.id).sort())
 })
+
+test('records: a release that OSV already lists under the same advisory is not counted', () => {
+  const adv = new Map([['ws@8.0.0', ['GHSA-ws']], ['host@1.0.0', ['GHSA-ws']], ['host@1.1.0', ['GHSA-ws']]])
+  const recs = recordsFromIndex(rows.filter((r) => r.name === 'host'), adv, 'x')
+  assert.equal(recs.length, 0)
+})

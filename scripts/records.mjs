@@ -3,7 +3,12 @@ import { createHash } from 'node:crypto'
 
 export const cmp = (a, b) => { const pa = a.split('.').map(Number); const pb = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0) } return 0 }
 
-/** rows: index lines; advisories: Map "name@version" -> advisory ids; now: ISO timestamp. Returns OSV records. */
+/**
+ * rows: index lines; advisories: Map "name@version" -> advisory ids (of inlined packages and, if known, of the
+ * bundling packages' releases themselves); now: ISO timestamp. Returns OSV records. A release of the bundling package
+ * that OSV already lists under the same advisory (multi-package advisories, such as launch-editor's, which names vite)
+ * is not counted: the existing advisory covers it.
+ */
 export function recordsFromIndex (rows, advisories, now) {
   const byPkg = new Map()
   for (const r of rows.filter((x) => !x.error)) { const list = byPkg.get(r.name) ?? []; list.push(r); byPkg.set(r.name, list) }
@@ -16,6 +21,7 @@ export function recordsFromIndex (rows, advisories, now) {
       for (const i of r.inlined) {
         if (!i.version) continue
         for (const a of advisories.get(`${i.name}@${i.version}`) ?? []) {
+        if ((advisories.get(`${r.name}@${r.version}`) ?? []).includes(a)) continue
           const key = `${i.name}\u0000${a}`
           const e = affected.get(key) ?? { inlined: i.name, advisory: a, releases: new Map() }
           const vs = e.releases.get(r.version) ?? new Set()

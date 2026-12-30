@@ -12,7 +12,8 @@ const [indexFile, outDir] = process.argv.slice(2)
 const rows = readFileSync(indexFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((r) => !r.error)
 
 // OSV advisories of every exact inlined (name, version).
-const pairs = [...new Set(rows.flatMap((r) => r.inlined.filter((i) => i.version).map((i) => `${i.name}@${i.version}`)))]
+// (Also the bundling packages' own releases: advisories that already name them are not repeated.)
+const pairs = [...new Set([...rows.flatMap((r) => r.inlined.filter((i) => i.version).map((i) => `${i.name}@${i.version}`)), ...rows.map((r) => `${r.name}@${r.version}`)])]
 const advisories = new Map()
 for (let k = 0; k < pairs.length; k += 500) {
   const chunk = pairs.slice(k, k + 500).map((p) => { const at = p.lastIndexOf('@'); return [p.slice(0, at), p.slice(at + 1)] })
