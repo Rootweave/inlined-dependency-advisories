@@ -80,3 +80,8 @@ postcss-selector-parser and cross-spawn back to at least 7.0.6, storybook's reac
 With the search over all 99 open records: 40 bounded (the release before `introduced` is unaffected or the copy is
 absent), 59 still open (a release that cannot be told stopped the search). Records after it: 138 (26 partial), all
 valid against the OSV schema.
+Hand check, same day: "vite's shell-quote first affected in 8.0.0 (bounded)" rests on vite 7.3.8 being unaffected
+(it inlines shell-quote 1.12.0). But 7.3.8 is a backport, published after 8.0.0: earlier 7.x releases may inline an
+affected copy. The search assumes affectedness is monotonic in version order, which parallel release lines break.
+FIX BEFORE ANY RELEASE: search each major line separately (and order by publication time within a line), and
+express records as one range per line.
