@@ -18,8 +18,8 @@ before install, SBOM pipelines), and they cannot scan files.
 ## What exists today
 
 - GitHub advisory database / OSV: advisories under the bundling package exist only when its maintainers publish one
-  (Pillow did for its bundled libwebp in 2023). For inlined npm packages, none of the 8 cases above has one (checked
-  in OSV by package name on 2026-12-30).
+  (Pillow did for its bundled libwebp in 2023). For the 8 cases above, OSV has no advisory at all for those releases
+  (querybatch by package and version, 2026-12-30).
 - Retire.js: signatures of front-end libraries in files; no lockfile-level data.
 - Commercial SCA (Socket, Snyk): proprietary; not consumable by open scanners.
 - inlined-dependency-audit (Rootweave): needs installed files.
