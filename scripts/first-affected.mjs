@@ -39,7 +39,9 @@ const releasesOf = async (pkg) => {
   return releasesCache.get(pkg)
 }
 
-const result = {}
+// Resumable: results so far are read from OUT.json and written after each record.
+let result = {}
+try { result = JSON.parse(readFileSync(out, 'utf8')) } catch {}
 for (const f of readdirSync(dir).sort()) {
   const r = JSON.parse(readFileSync(join(dir, f), 'utf8'))
   const a = r.affected[0]
@@ -48,6 +50,7 @@ for (const f of readdirSync(dir).sort()) {
   const pkg = a.package.name
   const inlined = a.database_specific.inlined.name
   const advisory = r.related[0]
+  if (result[`${pkg}\u0000${inlined}\u0000${advisory}`] !== undefined) continue
   const all = await releasesOf(pkg)
   const before = all.filter((v) => compareVersions(v, examined[0]) < 0)
   // affected(v): true, false, or null (cannot tell).
@@ -86,6 +89,7 @@ for (const f of readdirSync(dir).sort()) {
   const introduced = before[hi] ?? examined[0]
   // Bounded: an unaffected release (or the first release) was found right before `introduced`.
   result[`${pkg}\u0000${inlined}\u0000${advisory}`] = { introduced, checked, bounded: !stopped && lo === hi }
+  writeFileSync(out, JSON.stringify(result, null, 1) + '\n')
   console.log(`${pkg} > ${inlined} ${advisory}: introduced ${introduced}${stopped ? ' (search stopped: a release could not be told)' : ''} [${checked.length} probes]`)
 }
 writeFileSync(out, JSON.stringify(result, null, 1) + '\n')
