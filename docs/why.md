@@ -68,3 +68,7 @@ partial copies must say so or be held back; the record text now says "includes c
 Presence measure added the same day (build-records computes it): on 223 indexed releases, 136 records, 27 of them
 marked partial (every affected release shows under 30% of the inlined version's code fingerprints, and not 50 at
 15%); their summary says "includes part of the code" and database_specific.partial_note explains it.
+After one --older pass (30 releases per package, 280 releases): 138 records (26 partial), 99 still with the earliest
+examined release affected - copies persist over many releases. Next: per (bundling package, inlined package), a
+binary search over the whole release history for the first release that inlines it (log2 of the releases in
+tarballs), instead of indexing backwards release by release.
