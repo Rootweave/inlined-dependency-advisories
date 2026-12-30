@@ -72,3 +72,8 @@ After one --older pass (30 releases per package, 280 releases): 138 records (26 
 examined release affected - copies persist over many releases. Next: per (bundling package, inlined package), a
 binary search over the whole release history for the first release that inlines it (log2 of the releases in
 tarballs), instead of indexing backwards release by release.
+First affected releases (scripts/first-affected.mjs, 2026-12-30): galloping back from the earliest examined release
+(1, 2, 4, ... releases) while the copy is affected, then a binary search; a release whose copy cannot be told (no
+lockfile at its commit, nothing named in its files) stops the search with the last verified answer. Early results:
+vite's inlined shell-quote first affected in 8.0.0 (bounded), prettier's js-yaml in 3.0.0 (bounded); vite's
+postcss-selector-parser and cross-spawn back to at least 7.0.6, storybook's react-router to at least 10.2.8.
