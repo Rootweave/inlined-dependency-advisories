@@ -50,8 +50,8 @@ export function recordsFromIndex (rows, advisories, now) {
         modified: now,
         published: now,
         related: [e.advisory],
-        summary: `${pkg} inlines ${e.inlined} ${inlinedVersions.join(', ')}, affected by ${e.advisory}`,
-        details: `Releases of the npm package ${pkg} ship a copy of ${e.inlined} (${inlinedVersions.join(', ')}) inside their own files, without declaring it as a dependency, so lockfile-based scanners do not report ${e.advisory} for projects that install ${pkg}. ${fixed ? `${pkg} ${fixed.version} is the first examined release whose copy is not affected.` : `No examined release of ${pkg} ships a copy that is not affected.`} An affected version range of the inlined package does not mean that ${pkg} uses the vulnerable code in an exploitable way.`,
+        summary: `${pkg} includes code from ${e.inlined} ${inlinedVersions.join(', ')}, affected by ${e.advisory}`,
+        details: `Releases of the npm package ${pkg} include code from ${e.inlined} (${inlinedVersions.join(', ')}) in their own files (bundled; possibly only the parts ${pkg} uses), without declaring it as a dependency, so lockfile-based scanners do not report ${e.advisory} for projects that install ${pkg}. ${fixed ? `${pkg} ${fixed.version} is the first examined release whose copy is not affected.` : `No examined release of ${pkg} ships a copy that is not affected.`} An affected version range of the inlined package does not mean that ${pkg} uses the vulnerable code in an exploitable way.`,
         affected: [{
           package: { ecosystem: 'npm', name: pkg, purl: `pkg:npm/${pkg.replace(/^@/, '%40')}` },
           ...(fixed ? { ranges: [{ type: 'SEMVER', events: [{ introduced: affectedVersions[0] }, { fixed: fixed.version }] }] } : {}),

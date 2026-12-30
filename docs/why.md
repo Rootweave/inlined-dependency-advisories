@@ -55,3 +55,13 @@ and storybook): 54 records, e.g. vite inlines ws 8.21.3-8.22.2 (GHSA-37g9-w4hg-h
 examined release with a fixed copy 8.4.0; storybook 10.6.9 inlines react-router 6.15.0 (6 advisories), no examined
 release with a fixed copy. Known gap: `introduced` is the first examined release (earlier ones may be affected too,
 stated in each record); the index must go back to where a copy first appears.
+
+## Independent check of a record sample (2026-12-30, scripts/check-records.mjs)
+
+20 of 52 distinct (release, inlined package, version) pairs behind the pilot records, checked by code fingerprints
+(winnowing) of the inlined version against the bundling release: 13 confirmed (share 0.39-1.00), 7 not (share
+0.00-0.16: storybook's @remix-run/router, valibot, cross-spawn; @storybook/addon-docs' es-toolkit and
+mdast-util-to-hast; vite 8.1.0's nanoid, 8.3.1's cross-spawn). The bundles name these packages exactly (comments,
+pnpm paths), so they are inlined - but likely only in part (tree-shaking): the vulnerable code may not be included.
+Before release, each record needs a presence measure (share of the inlined version's fingerprints) and records of
+partial copies must say so or be held back; the record text now says "includes code from", not "ships a copy".
