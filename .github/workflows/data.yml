@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: Rootweave/inlined-dependency-audit
-          ref: 8ce3ea90043def0ad99b727881686a52124e6a0a  # main after v0.1.0: root docs/demos skipped, scanner fingerprints
+          ref: d718b07e1d335014bc0f4ba9acabee8bbdf2126b  # main after v0.1.0: root docs/demos skipped, scanner fingerprints, linear yarn parser
           path: inlined-dependency-audit
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
