@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- yarn.lock: dependency lines parsed with a linear pattern (code scanning js/polynomial-redos on long lines).
 - `check --production`: leaves out packages a package-lock.json marks as development-only.
 
 ## 0.1.0 (2026-12-30)
