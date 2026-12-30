@@ -67,3 +67,10 @@ test('records: backport lines are judged separately (minor lines: 7.0.0 and 7.3.
   const r4 = [r3[0], { name: 'v', version: '7.0.1', inlined: [{ name: 'sq', version: '1.12.0', how: ['versioned-path'] }] }, r3[2]]
   assert.deepEqual(recordsFromIndex(r4, adv, 'x')[0].affected[0].ranges.map((r) => r.events), [[{ introduced: '7.0.0' }, { fixed: '7.0.1' }], [{ introduced: '8.0.0' }]])
 })
+
+test('records: copies only in standalone builds are marked', () => {
+  const r5 = [{ name: 's', version: '1.0.0', inlined: [{ name: 'ws', version: '8.0.0', how: ['sourcemap'], inEntryFiles: false }] }]
+  const [rec] = recordsFromIndex(r5, new Map([['ws@8.0.0', ['GHSA-ws']]]), 'x')
+  assert.equal(rec.affected[0].database_specific.standalone_only, true)
+  assert.match(rec.summary, /only in standalone builds/)
+})

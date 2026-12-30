@@ -9,7 +9,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { cachedFetcher } from '../../inlined-dependency-audit/dist/cache.js'
 import { untar } from '../../inlined-dependency-audit/dist/fingerprint.js'
-import { cachedBytes, chooseVersion, compareVersions, detectInlined, upstreamLock } from '../../inlined-dependency-audit/dist/index.js'
+import { cachedBytes, chooseVersion, compareVersions, detectInlined, reachableFiles, upstreamLock } from '../../inlined-dependency-audit/dist/index.js'
 
 const [listFile, n, out, flag] = process.argv.slice(2)
 const older = flag === '--older'
@@ -38,7 +38,8 @@ for (const name of readFileSync(listFile, 'utf8').split('\n').filter(Boolean)) {
       for (const [f, d] of untar(tgz, 32 << 20)) { const rel = f.replace(/^[^/]+\//, ''); if (rel.includes('node_modules/')) continue; if (/\.(c|m)?js(\.map)?$|(^|\/)package\.json$/.test(rel)) files.set(rel, new TextDecoder().decode(d)) }
       let manifest = { name, version }
       try { manifest = JSON.parse(files.get('package.json')) } catch {}
-      const inlined = detectInlined(manifest, files)
+      // With the files the entry points load: copies only in standalone builds are marked (inEntryFiles: false).
+      const inlined = detectInlined(manifest, files, reachableFiles(manifest, files))
       const notes = []
       if (inlined.some((i) => i.version === null)) {
         const lock = await upstreamLock(name, version, fetcher, notes)
