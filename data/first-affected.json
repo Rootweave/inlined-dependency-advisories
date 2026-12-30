@@ -3563,5 +3563,263 @@
   "introduced": "11.1.0",
   "checked": [],
   "bounded": true
+ },
+ "sinon\u0000path-to-regexp\u0000GHSA-9wv6-86v2-598j\u000015.1": {
+  "introduced": "15.1.0",
+  "checked": [],
+  "bounded": true
+ },
+ "sinon\u0000path-to-regexp\u0000GHSA-9wv6-86v2-598j\u000015.2": {
+  "introduced": "15.2.0",
+  "checked": [],
+  "bounded": true
+ },
+ "sinon\u0000path-to-regexp\u0000GHSA-9wv6-86v2-598j\u000016.0": {
+  "introduced": "16.0.0",
+  "checked": [],
+  "bounded": true
+ },
+ "sinon\u0000path-to-regexp\u0000GHSA-9wv6-86v2-598j\u000016.1": {
+  "introduced": "16.1.0",
+  "checked": [],
+  "bounded": true
+ },
+ "sinon\u0000path-to-regexp\u0000GHSA-9wv6-86v2-598j\u000017.0": {
+  "introduced": "17.0.0",
+  "checked": [],
+  "bounded": true
+ },
+ "sinon\u0000path-to-regexp\u0000GHSA-9wv6-86v2-598j\u000018.0": {
+  "introduced": "18.0.0",
+  "checked": [],
+  "bounded": true
+ },
+ "webpack-bundle-analyzer\u0000@babel/runtime\u0000GHSA-968p-4wvh-cqc8\u00004.0": {
+  "introduced": "4.0.0",
+  "checked": [],
+  "bounded": true
+ },
+ "webpack-bundle-analyzer\u0000@babel/runtime\u0000GHSA-968p-4wvh-cqc8\u00004.1": {
+  "introduced": "4.1.0",
+  "checked": [],
+  "bounded": true
+ },
+ "webpack-bundle-analyzer\u0000@babel/runtime\u0000GHSA-968p-4wvh-cqc8\u00004.2": {
+  "introduced": "4.2.0",
+  "checked": [],
+  "bounded": true
+ },
+ "webpack-bundle-analyzer\u0000@babel/runtime\u0000GHSA-968p-4wvh-cqc8\u00004.3": {
+  "introduced": "4.3.0",
+  "checked": [],
+  "bounded": true
+ },
+ "webpack-bundle-analyzer\u0000@babel/runtime\u0000GHSA-968p-4wvh-cqc8\u00004.4": {
+  "introduced": "4.4.0",
+  "checked": [],
+  "bounded": true
+ },
+ "webpack-bundle-analyzer\u0000@babel/runtime\u0000GHSA-968p-4wvh-cqc8\u00004.5": {
+  "introduced": "4.5.0",
+  "checked": [],
+  "bounded": true
+ },
+ "webpack-bundle-analyzer\u0000@babel/runtime\u0000GHSA-968p-4wvh-cqc8\u00004.6": {
+  "introduced": "4.6.0",
+  "checked": [],
+  "bounded": true
+ },
+ "webpack-bundle-analyzer\u0000@babel/runtime\u0000GHSA-968p-4wvh-cqc8\u00004.7": {
+  "introduced": "4.7.0",
+  "checked": [],
+  "bounded": true
+ },
+ "webpack-bundle-analyzer\u0000@babel/runtime\u0000GHSA-968p-4wvh-cqc8\u00004.8": {
+  "introduced": "4.8.0",
+  "checked": [],
+  "bounded": true
+ },
+ "webpack-bundle-analyzer\u0000@babel/runtime\u0000GHSA-968p-4wvh-cqc8\u00004.9": {
+  "introduced": "4.9.0",
+  "checked": [],
+  "bounded": true
+ },
+ "webpack-bundle-analyzer\u0000@babel/runtime\u0000GHSA-968p-4wvh-cqc8\u00004.10": {
+  "introduced": "4.10.0",
+  "checked": [],
+  "bounded": true
+ },
+ "webpack-bundle-analyzer\u0000@babel/runtime\u0000GHSA-968p-4wvh-cqc8\u00005.0": {
+  "introduced": "5.0.0",
+  "checked": [],
+  "bounded": true
+ },
+ "webpack-bundle-analyzer\u0000@babel/runtime\u0000GHSA-968p-4wvh-cqc8\u00005.1": {
+  "introduced": "5.1.0",
+  "checked": [],
+  "bounded": true
+ },
+ "webpack-bundle-analyzer\u0000@babel/runtime\u0000GHSA-968p-4wvh-cqc8\u00005.2": {
+  "introduced": "5.2.0",
+  "checked": [],
+  "bounded": true
+ },
+ "sinon\u0000path-to-regexp\u0000GHSA-27v5-c462-wpq7\u000019.0": {
+  "introduced": "19.0.0",
+  "checked": [],
+  "bounded": true
+ },
+ "sinon\u0000path-to-regexp\u0000GHSA-j3q9-mxjg-w52f\u000019.0": {
+  "introduced": "19.0.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-3v7f-55p6-f55p\u00006.4": {
+  "introduced": "6.4.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-3v7f-55p6-f55p\u00006.5": {
+  "introduced": "6.5.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-3v7f-55p6-f55p\u00006.6": {
+  "introduced": "6.6.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-3v7f-55p6-f55p\u00006.7": {
+  "introduced": "6.7.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-3v7f-55p6-f55p\u00007.0": {
+  "introduced": "7.0.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-3v7f-55p6-f55p\u00007.1": {
+  "introduced": "7.1.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-3v7f-55p6-f55p\u00007.2": {
+  "introduced": "7.2.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-3v7f-55p6-f55p\u00007.3": {
+  "introduced": "7.3.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-3v7f-55p6-f55p\u00008.0": {
+  "introduced": "8.0.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-3v7f-55p6-f55p\u00008.1": {
+  "introduced": "8.1.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-3v7f-55p6-f55p\u00008.2": {
+  "introduced": "8.2.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-3v7f-55p6-f55p\u00008.3": {
+  "introduced": "8.3.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-3v7f-55p6-f55p\u00008.4": {
+  "introduced": "8.4.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-3v7f-55p6-f55p\u00008.5": {
+  "introduced": "8.5.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-c2c7-rcm5-vvqj\u00006.4": {
+  "introduced": "6.4.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-c2c7-rcm5-vvqj\u00006.5": {
+  "introduced": "6.5.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-c2c7-rcm5-vvqj\u00006.6": {
+  "introduced": "6.6.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-c2c7-rcm5-vvqj\u00006.7": {
+  "introduced": "6.7.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-c2c7-rcm5-vvqj\u00007.0": {
+  "introduced": "7.0.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-c2c7-rcm5-vvqj\u00007.1": {
+  "introduced": "7.1.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-c2c7-rcm5-vvqj\u00007.2": {
+  "introduced": "7.2.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-c2c7-rcm5-vvqj\u00007.3": {
+  "introduced": "7.3.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-c2c7-rcm5-vvqj\u00008.0": {
+  "introduced": "8.0.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-c2c7-rcm5-vvqj\u00008.1": {
+  "introduced": "8.1.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-c2c7-rcm5-vvqj\u00008.2": {
+  "introduced": "8.2.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-c2c7-rcm5-vvqj\u00008.3": {
+  "introduced": "8.3.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-c2c7-rcm5-vvqj\u00008.4": {
+  "introduced": "8.4.0",
+  "checked": [],
+  "bounded": true
+ },
+ "tsup\u0000picomatch\u0000GHSA-c2c7-rcm5-vvqj\u00008.5": {
+  "introduced": "8.5.0",
+  "checked": [],
+  "bounded": true
+ },
+ "vite\u0000shell-quote\u0000GHSA-pqg4-j6r4-53mv\u00008.0": {
+  "introduced": "8.0.15",
+  "checked": [
+   "8.0.15:true",
+   "8.0.14:false"
+  ],
+  "bounded": true
  }
 }
