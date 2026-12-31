@@ -42,3 +42,14 @@ sibling checkout locally).
   bundle), its version is right, the advisory's affected range contains it, ranges per line make sense.
 - Partial and standalone-only copies are marked; decide whether they are published as records or only in the index.
 - Records whose inlined version comes from candidates or fingerprints only are not published.
+
+## Versions from upstream lockfiles, checked against the code (2026-12-31)
+
+Most inlined versions come from the bundling package's lockfile at its published commit (bundler comments and
+sourcemaps name packages without versions). editor-extension-audit found that a lockfile can be wrong for a bundle
+copied in prebuilt from a dependency (GitLab Workflow's language server). Checked here with its fingerprint comparison
+(scripts/measure/lockfile-versions.mjs: the bundling release's code against the lockfile's version and nearby releases
+of the inlined package): of 1,337 (release, inlined version) pairs in records taken from lockfiles, one per (bundling
+package, inlined package) in the first 60 combinations: 37 confirmed, 22 cannot be told (packages bundled in part), 0
+matching another release better, 1 without a release line (docs/measurements/lockfile-versions-check-2026-12-31.jsonl).
+So the records keep lockfile versions without this check; to repeat when the list of bundling packages grows.
