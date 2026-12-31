@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: Rootweave/inlined-dependency-audit
-          ref: d718b07e1d335014bc0f4ba9acabee8bbdf2126b  # main after v0.1.0: root docs/demos skipped, scanner fingerprints, linear yarn parser
+          ref: eae5bd9e640a3798f92137e44e264bbfa80879de  # main after v0.1.0: + GitLab lockfiles, request time limits (60 s / 120 s tarballs)
           path: inlined-dependency-audit
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
