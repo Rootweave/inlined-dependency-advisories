@@ -1,10 +1,8 @@
 # inlined-dependency-advisories
 
 Version 0.1.0, the first release: the record format and the API may still
-change. The first version of an npm package under the `@rootweave` scope is
-published after a one-time approval; until it is on npm, run it from a
-checkout (below). The data is rebuilt daily in this repository; new package
-versions carry it to npm.
+change. The data is rebuilt daily in this repository; new package versions
+carry it to npm.
 
 Advisories for npm packages that inline a vulnerable copy of another npm
 package into their own files. `vite` 8.4.6 ships postcss-selector-parser
