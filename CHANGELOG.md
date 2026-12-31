@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-31)
+
+Data of 2026-12-31T12:54:30Z: 684 records (55 marking partial copies) for 93 npm packages, from 3440 releases. New
+since 0.1.0: records for the ws, minimatch, glob and js-yaml advisories published on 2026-12-30 (vite, storybook,
+wrangler, playwright, prettier, @stencil/core and others inline affected copies).
 
 - yarn.lock: dependency lines parsed with a linear pattern (code scanning js/polynomial-redos on long lines).
 - `check --production`: leaves out packages a package-lock.json marks as development-only.

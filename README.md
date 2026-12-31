@@ -1,6 +1,6 @@
 # inlined-dependency-advisories
 
-Version 0.1.0, the first release: the record format and the API may still
+Version 0.1.1 (the first release was 0.1.0): the record format and the API may still
 change. The data is rebuilt daily in this repository; new package versions
 carry it to npm.
 
